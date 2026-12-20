@@ -115,11 +115,8 @@ fun RKhVpnApp(
     onSimpleCustomConnectConfig: (Int) -> Unit,
     onFragmentConnect: () -> Unit,
     onFragmentConfigChanged: (String) -> Unit,
+    onSniDialModeChanged: (String) -> Unit,
     onFragmentAddressChanged: (String) -> Unit,
-    onFragmentPacketsChanged: (String) -> Unit,
-    onFragmentLengthsChanged: (String) -> Unit,
-    onFragmentDelaysChanged: (String) -> Unit,
-    onFragmentMaxSplitChanged: (String) -> Unit,
     onFragmentPing: () -> Unit,
     onFragmentAddProfile: (String) -> Unit,
     onFragmentSelectProfile: (String) -> Unit,
@@ -129,24 +126,37 @@ fun RKhVpnApp(
     onNipoConnect: () -> Unit,
     onStormDnsConnect: () -> Unit,
     onStormDnsImportResolvers: () -> Unit,
-    onRavanStart: (String) -> Unit = {},
+    onRavanStart: (String, String) -> Unit = { _, _ -> },
     onRavanStop: () -> Unit = {},
     onDesyncStart: (String, String, String) -> Unit = { _, _, _ -> },
     onDesyncStop: () -> Unit = {}
 ) {
     val publicState by publicVm.state.collectAsStateWithLifecycle()
-    val scheme = darkColorScheme(
-        primary = Color(0xFFFF7A18),
-        secondary = Color(0xFFFFB36B),
-        surface = Color(0xFF171E28),
-        background = Color(0xFF0D1219),
-        onSurface = Color(0xFFF4F7FA),
-        onSurfaceVariant = Color(0xFFB1BCC9)
+    val appContext = androidx.compose.ui.platform.LocalContext.current
+    val themePrefs = remember(appContext) { appContext.getSharedPreferences("appearance", 0) }
+    val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
+    androidx.compose.runtime.LaunchedEffect(themePrefs, systemDark) {
+        AuroraPalette.night.value = themePrefs.getBoolean("night", systemDark)
+    }
+    val scheme = if (!AuroraPalette.night.value) androidx.compose.material3.lightColorScheme(
+        primary = AuroraPalette.AuroraCyan, secondary = AuroraPalette.AuroraMint,
+        surface = AuroraPalette.GlassDialog, background = AuroraPalette.DeepVoid,
+        onSurface = AuroraPalette.TextPrimary, onSurfaceVariant = AuroraPalette.TextSecondary
+    ) else darkColorScheme(
+        primary = AuroraPalette.AuroraCyan,
+        secondary = AuroraPalette.AuroraMint,
+        tertiary = AuroraPalette.AuroraViolet,
+        surface = AuroraPalette.GlassSurface,
+        background = AuroraPalette.DeepVoid,
+        onSurface = AuroraPalette.TextPrimary,
+        onSurfaceVariant = AuroraPalette.TextSecondary,
+        outline = AuroraPalette.GlassBorderSoft
     )
 
+    androidx.compose.runtime.CompositionLocalProvider(LocalAppIsDarkTheme provides AuroraPalette.night.value) {
     MaterialTheme(colorScheme = scheme, typography = AppTypography) {
-        Surface(Modifier.fillMaxSize(), color = Color(0xFF0D1219)) {
-            Box(Modifier.fillMaxSize().background(Color(0xFF0D1219))) {
+        Surface(Modifier.fillMaxSize(), color = AuroraPalette.DeepVoid) {
+            Box(Modifier.fillMaxSize().background(AuroraPalette.DeepVoid)) {
                 SimorghPublicHome(
                     state = publicState,
                     onConnect = onPublicConnect,
@@ -191,11 +201,8 @@ fun RKhVpnApp(
                     onSimpleCustomConnectConfig = onSimpleCustomConnectConfig,
                     onFragmentConnect = onFragmentConnect,
                     onFragmentConfigChanged = onFragmentConfigChanged,
+                    onSniDialModeChanged = onSniDialModeChanged,
                     onFragmentAddressChanged = onFragmentAddressChanged,
-                    onFragmentPacketsChanged = onFragmentPacketsChanged,
-                    onFragmentLengthsChanged = onFragmentLengthsChanged,
-                    onFragmentDelaysChanged = onFragmentDelaysChanged,
-                    onFragmentMaxSplitChanged = onFragmentMaxSplitChanged,
                     onFragmentPing = onFragmentPing,
                     onFragmentAddProfile = onFragmentAddProfile,
                     onFragmentSelectProfile = onFragmentSelectProfile,
@@ -237,6 +244,7 @@ fun RKhVpnApp(
                 )
             }
         }
+    }
     }
 }
 

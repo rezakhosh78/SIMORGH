@@ -5,11 +5,22 @@ import org.json.JSONObject
 import java.net.URI
 
 object SimorghDnsTunnelConfig {
-    fun soar(zone: String, serverKey: String, resolvers: String, port: Int, cacheDir: String): JSONObject {
-        val cleanZone = zone.trim().trimEnd('.')
-        require(cleanZone.isNotBlank() && cleanZone.split('.').all { it.isNotBlank() && it.length <= 63 }) {
-            "Enter a valid SoarDNS zone"
-        }
+    fun normalizeZone(raw: String): String {
+        val message = "Invalid SoarDNS zone. Enter only the DNS name, e.g. tunnel.example.org"
+        val name = raw.filterNot { it.category == CharCategory.FORMAT }
+            .trim().replace('。', '.').replace('．', '.').replace('｡', '.')
+            .replace(Regex("""\s*\.\s*"""), ".").removeSuffix(".")
+        require(name.isNotEmpty() && name.none { it.isWhitespace() || it.isISOControl() }) { message }
+        val ascii = runCatching { java.net.IDN.toASCII(name, java.net.IDN.USE_STD3_ASCII_RULES) }
+            .getOrElse { throw IllegalArgumentException(message) }.lowercase(java.util.Locale.ROOT)
+        require(ascii.length <= 253 && ascii.split('.').all {
+            it.length in 1..63 && it.matches(Regex("[a-z0-9-]+")) && !it.startsWith('-') && !it.endsWith('-')
+        }) { message }
+        return ascii
+    }
+
+    fun soar(zone: String, serverKey: String, resolvers: String, port: Int, cacheDir: String, advanced: JSONObject = JSONObject()): JSONObject {
+        val cleanZone = normalizeZone(zone)
         require(serverKey.trim().isNotBlank()) { "Enter the SoarDNS server public key" }
         val resolverList = resolvers.lineSequence().map(String::trim)
             .filter { it.isNotBlank() && !it.startsWith('#') }
@@ -28,18 +39,12 @@ object SimorghDnsTunnelConfig {
             .put("discoveryPaceMs", 1)
             .put("discoveryCacheEnabled", true)
             .put("discoveryCachePath", "$cacheDir/resolvers.txt")
-            .put("tcp", "auto")
             .put("listen", "127.0.0.1:$port")
-            .put("safeQName", 101)
-            .put("maxQName", 253)
-            .put("holdMs", 500)
-            .put("maxInflight", 128)
-            .put("maxPathWindow", 32)
-            .put("maxAnswer", 1232)
-            .put("streamWindowKB", 256)
-            .put("sendBufferKB", 64)
-            .put("maxStreams", 64)
-            .put("sessionIdleSeconds", 90)
+            .apply {
+                val checked = SoarOptions.checked(advanced, cleanZone)
+                put("tcp", checked.getString("tcp"))
+                for (field in SoarOptions.fields) put(field.key, checked.getInt(field.key))
+            }
     }
 
     fun dnstt(binary: String, transport: String, resolver: String, publicKey: String, domain: String, port: Int): List<String> {

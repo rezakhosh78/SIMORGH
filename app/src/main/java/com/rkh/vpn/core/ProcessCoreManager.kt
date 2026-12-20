@@ -35,7 +35,7 @@ class ProcessCoreManager(private val context: Context) {
     fun startXray(configJson: String, inheritedTunFdNumber: Int? = null): Int {
         val xray = bin.prepare("xray")
         val workDir = File(context.filesDir, "xray-bin-runtime").apply { mkdirs() }
-        val configFile = File(workDir, "config.json").apply { writeText(configJson) }
+        val configFile = File(workDir, "config.json").apply { writeText(PattConfig.runtime(configJson)) }
         val assetDir = prepareXrayAssetDir(configJson, workDir)
         val cmd = listOf(xray.absolutePath, "run", "-config", configFile.absolutePath)
         log("Starting Xray binary: ${cmd.joinToString(" ")}")
@@ -96,33 +96,7 @@ class ProcessCoreManager(private val context: Context) {
             log("Xray geo assets not needed for this config; using lightweight runtime asset dir")
             return fallbackDir
         }
-        return File(context.filesDir, "xray-assets").apply {
-            mkdirs()
-            ensureXrayGeoAssets(this)
-            log("Xray shared asset env prepared: XRAY_LOCATION_ASSET=${absolutePath}")
-        }
-    }
-
-    private fun ensureXrayGeoAssets(assetDir: File) {
-        listOf("geosite.dat", "geoip.dat").forEach { assetName ->
-            val outFile = File(assetDir, assetName)
-            if (outFile.exists() && outFile.length() > 1024L) {
-                log("Xray shared geo asset reused: ${outFile.absolutePath} (${outFile.length()} bytes)")
-                return@forEach
-            }
-            val copied = runCatching {
-                context.assets.open("xray/$assetName").use { input ->
-                    outFile.outputStream().use { output -> input.copyTo(output) }
-                }
-                true
-            }.getOrElse { e ->
-                log("Xray geo asset missing or could not be copied: assets/xray/$assetName • ${e.javaClass.simpleName}: ${e.message}")
-                false
-            }
-            if (copied) {
-                log("Xray shared geo asset ready: ${outFile.absolutePath} (${outFile.length()} bytes)")
-            }
-        }
+        return XrayAssets.directory(context)
     }
 
     fun startTun2ProxyBridge(tunFd: Int, socksPort: Int, mtu: Int = 1500, dnsStrategy: Int = Tun2ProxyBridge.DNS_DIRECT) {
@@ -569,7 +543,7 @@ class ProcessCoreManager(private val context: Context) {
                 block = trimmed.removeSuffix(":")
             }
             when {
-                block == "general" && trimmed.startsWith("protocol:") -> {
+                block == "agent" && trimmed.startsWith("protocol:") -> {
                     out += "  protocol: socks5"
                     sawProtocol = true
                 }
@@ -599,19 +573,22 @@ class ProcessCoreManager(private val context: Context) {
         val hasLogBlock = Regex("(?m)^log\\s*:").containsMatchIn(text)
         val hasServerBlock = Regex("(?m)^server\\s*:").containsMatchIn(text)
         val hasAgentBlock = Regex("(?m)^agent\\s*:").containsMatchIn(text)
-        if (!sawProtocol && hasGeneralBlock) suffix.append("\n# SIMORGH runtime override\ngeneral:\n  protocol: socks5")
+        if (!sawProtocol && hasAgentBlock) {
+            val header = out.indexOfFirst { it.trim() == "agent:" }
+            if (header >= 0) out.add(header + 1, "  protocol: socks5")
+        }
         if (!hasLogBlock) suffix.append("\nlog:\n  logLevel: \"DEBUG\"\n  logFile: \"${logFile.absolutePath.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
         if (!hasServerBlock) {
             suffix.append("\nserver:\n  threads: 8\n  listenIp: \"0.0.0.0\"\n  listenPort: 80")
         }
         if (!hasAgentBlock) {
-            suffix.append("\nagent:\n  threads: 8\n  listenIp: \"127.0.0.1\"\n  listenPort: $socksPort\n  serverIp: \"127.0.0.1\"\n  serverPort: 9992\n  httpVersion: \"1.1\"\n  userAgent : \"SIMORGH-NipoVPN/1.0\"")
+            suffix.append("\nagent:\n  protocol: socks5\n  threads: 8\n  listenIp: \"127.0.0.1\"\n  listenPort: $socksPort\n  serverIp: \"127.0.0.1\"\n  serverPort: 9992\n  httpVersion: \"1.1\"\n  userAgent : \"SIMORGH-NipoVPN/1.0\"")
         } else if (!sawAgentListenIp || !sawAgentListenPort) {
             log("NipoVPN config has agent block; runtime forced listenIp/listenPort only when keys already exist. If SOCKS5 does not bind, re-save the profile once.")
         }
         val finalHasServerBlock = hasServerBlock || suffix.contains("server:")
         val finalHasAgentBlock = hasAgentBlock || suffix.contains("agent:")
-        val finalConfig = (text + suffix.toString() + "\n").replace("\r\n", "\n")
+        val finalConfig = (out.joinToString("\n").trimEnd() + suffix.toString() + "\n").replace("\r\n", "\n")
         if (sanitizedAndroidTlsFiles) log("NipoVPN Android runtime sanitized TLS file paths to avoid missing /etc certificate file crash; TLS enable flag was not changed")
         log("NipoVPN config validation shape • general=$hasGeneralBlock • log=$hasLogBlock • server=$finalHasServerBlock • agent=$finalHasAgentBlock")
         return finalConfig

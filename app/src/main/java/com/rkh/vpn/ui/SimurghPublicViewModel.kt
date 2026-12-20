@@ -2,6 +2,8 @@
 
 package com.rkh.vpn.ui
 
+import com.rkh.vpn.core.SniDialMode
+
 import android.app.Application
 import android.content.Context
 import android.content.Intent
@@ -2894,6 +2896,7 @@ class SimorghPublicViewModel(app: Application) : AndroidViewModel(app) {
         val pullTimeout: String = "50",
         val tunnelEnable: Boolean = false,
         val connectionReuse: Boolean = true,
+        val aesEnable: Boolean = true,
         val tlsEnable: Boolean = true,
         val tlsVerifyPeer: Boolean = false,
         val tlsCertFile: String = "/etc/nipovpn/server.crt",
@@ -2966,14 +2969,24 @@ class SimorghPublicViewModel(app: Application) : AndroidViewModel(app) {
         return out
     }
 
+    private fun currentSniMode(): String =
+        prefs.getString("sniDialMode", SniDialMode.DEFAULT) ?: SniDialMode.DEFAULT
+
+    fun setSniDialMode(value: String) {
+        if (value == currentSniMode()) return
+        prefs.edit().putString("sniDialMode", value)
+            .putLong("fragmentPingMs", -1L)
+            .remove("fragmentGeneratedJson")
+            .apply()
+        saveSelectedFragmentProfileFromPrefs()
+        _state.value = loadState()
+    }
+
     private fun fragmentProfileFromPrefs(name: String): JSONObject = JSONObject().apply {
         put("name", name.ifBlank { "Default" })
         put("address", prefs.getString("fragmentAddress", "").orEmpty())
+        put("dialMode", currentSniMode())
         put("config", prefs.getString("fragmentConfigInput", "").orEmpty())
-        put("packets", prefs.getString("fragmentPackets", "tlshello").orEmpty().ifBlank { "tlshello" })
-        put("lengths", prefs.getString("fragmentLengths", "3-5,6-8,10-20").orEmpty().ifBlank { "3-5,6-8,10-20" })
-        put("delays", prefs.getString("fragmentDelays", "1-2,5-6,10-20").orEmpty().ifBlank { "1-2,5-6,10-20" })
-        put("maxSplit", prefs.getString("fragmentMaxSplit", "64").orEmpty().ifBlank { "64" })
         put("pingMs", prefs.getLong("fragmentPingMs", -1L))
     }
 
@@ -3027,11 +3040,8 @@ class SimorghPublicViewModel(app: Application) : AndroidViewModel(app) {
     private fun emptyFragmentProfile(name: String): JSONObject = JSONObject().apply {
         put("name", name.ifBlank { "Default" })
         put("address", "")
+        put("dialMode", SniDialMode.DEFAULT)
         put("config", "")
-        put("packets", "tlshello")
-        put("lengths", "3-5,6-8,10-20")
-        put("delays", "1-2,5-6,10-20")
-        put("maxSplit", "64")
         put("pingMs", -1L)
     }
 
@@ -3042,13 +3052,11 @@ class SimorghPublicViewModel(app: Application) : AndroidViewModel(app) {
         val effective = address.ifBlank { fragmentTargetFromRaw(config)?.first.orEmpty() }
         prefs.edit()
             .putString("fragmentSelectedProfile", name)
+            .putString("sniDialMode", profile.optString("dialMode", SniDialMode.DEFAULT))
+            .remove("fragmentGeneratedJson")
             .putString("fragmentConfigInput", config)
             .putString("fragmentAddress", address)
             .putString("fragmentEffectiveAddress", effective)
-            .putString("fragmentPackets", profile.optString("packets", "tlshello").ifBlank { "tlshello" })
-            .putString("fragmentLengths", profile.optString("lengths", "3-5,6-8,10-20").ifBlank { "3-5,6-8,10-20" })
-            .putString("fragmentDelays", profile.optString("delays", "1-2,5-6,10-20").ifBlank { "1-2,5-6,10-20" })
-            .putString("fragmentMaxSplit", profile.optString("maxSplit", "64").ifBlank { "64" })
             .putLong("fragmentPingMs", profile.optLong("pingMs", -1L))
             .putString("fragmentStatus", status)
             .apply()
@@ -3063,7 +3071,7 @@ class SimorghPublicViewModel(app: Application) : AndroidViewModel(app) {
         val clean = uniqueFragmentProfileName(name)
         val profile = emptyFragmentProfile(clean)
         putFragmentProfileObject(profile)
-        applyFragmentProfile(profile, "Fragment profile added: $clean")
+        applyFragmentProfile(profile, "SNI Spoofing profile added: $clean")
         _state.value = loadState()
     }
 
@@ -3082,7 +3090,7 @@ class SimorghPublicViewModel(app: Application) : AndroidViewModel(app) {
         }
         out.put(profile)
         prefs.edit().putString("fragmentProfilesJson", out.toString()).putString("fragmentSelectedProfile", clean).apply()
-        applyFragmentProfile(profile, "Fragment profile renamed: $clean")
+        applyFragmentProfile(profile, "SNI Spoofing profile renamed: $clean")
         _state.value = loadState()
     }
 
@@ -3101,9 +3109,9 @@ class SimorghPublicViewModel(app: Application) : AndroidViewModel(app) {
             val nextName = remaining.firstOrNull() ?: "Default"
             val profile = if (remaining.isEmpty()) emptyFragmentProfile(nextName) else fragmentProfileObject(nextName) ?: emptyFragmentProfile(nextName)
             if (remaining.isEmpty()) putFragmentProfileObject(profile)
-            applyFragmentProfile(profile, "Fragment profile deleted: $target")
+            applyFragmentProfile(profile, "SNI Spoofing profile deleted: $target")
         } else {
-            prefs.edit().putString("fragmentStatus", "Fragment profile deleted: $target").apply()
+            prefs.edit().putString("fragmentStatus", "SNI Spoofing profile deleted: $target").apply()
         }
         _state.value = loadState()
     }
@@ -3111,7 +3119,7 @@ class SimorghPublicViewModel(app: Application) : AndroidViewModel(app) {
     fun selectFragmentProfile(name: String) {
         val profile = fragmentProfileObject(name) ?: return
         putFragmentProfileObject(profile)
-        applyFragmentProfile(profile, "Fragment profile selected: ${profile.optString("name")}")
+        applyFragmentProfile(profile, "SNI Spoofing profile selected: ${profile.optString("name")}")
         _state.value = loadState()
     }
 
@@ -3122,13 +3130,7 @@ class SimorghPublicViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setFragmentConfigInput(text: String) {
         val edit = prefs.edit().putString("fragmentConfigInput", text)
-        detectFragmentSettings(text)?.let { detected ->
-            edit.putString("fragmentPackets", detected.packets)
-            edit.putString("fragmentLengths", detected.lengths)
-            edit.putString("fragmentDelays", detected.delays)
-            edit.putString("fragmentMaxSplit", detected.maxSplit)
-            edit.putString("fragmentStatus", "Fragment settings detected from JSON")
-        }
+        edit.putLong("fragmentPingMs", -1L)
         fragmentTargetFromRaw(text.trim())?.first?.let { detectedAddress ->
             edit.putString("fragmentEffectiveAddress", detectedAddress)
         }
@@ -3138,31 +3140,7 @@ class SimorghPublicViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun setFragmentAddress(text: String) {
-        prefs.edit().putString("fragmentAddress", text.trim()).apply()
-        saveSelectedFragmentProfileFromPrefs()
-        _state.value = loadState()
-    }
-
-    fun setFragmentPackets(text: String) {
-        prefs.edit().putString("fragmentPackets", text).apply()
-        saveSelectedFragmentProfileFromPrefs()
-        _state.value = loadState()
-    }
-
-    fun setFragmentLengths(text: String) {
-        prefs.edit().putString("fragmentLengths", text).apply()
-        saveSelectedFragmentProfileFromPrefs()
-        _state.value = loadState()
-    }
-
-    fun setFragmentDelays(text: String) {
-        prefs.edit().putString("fragmentDelays", text).apply()
-        saveSelectedFragmentProfileFromPrefs()
-        _state.value = loadState()
-    }
-
-    fun setFragmentMaxSplit(text: String) {
-        prefs.edit().putString("fragmentMaxSplit", text.filter { it.isDigit() }.ifBlank { text }).apply()
+        prefs.edit().putString("fragmentAddress", text.trim()).putLong("fragmentPingMs", -1L).apply()
         saveSelectedFragmentProfileFromPrefs()
         _state.value = loadState()
     }
@@ -3174,9 +3152,9 @@ class SimorghPublicViewModel(app: Application) : AndroidViewModel(app) {
             prefs.edit()
                 .putBoolean("fragmentConnecting", true)
                 .putBoolean("fragmentConnected", false)
-                .putString("fragmentStatus", "VLESS/Trojan converted to JSON • finalmask added")
+                .putString("fragmentStatus", "SNI Spoofing • Decoy222 ready")
                 .putString("fragmentGeneratedJson", json)
-                .putString("status", "Fragment connecting")
+                .putString("status", "SNI Spoofing connecting")
                 .putString("activeMode", "fragment")
                 .putLong("startedAt", System.currentTimeMillis())
                 .apply()
@@ -3187,8 +3165,8 @@ class SimorghPublicViewModel(app: Application) : AndroidViewModel(app) {
             prefs.edit()
                 .putBoolean("fragmentConnecting", false)
                 .putBoolean("fragmentConnected", false)
-                .putString("fragmentStatus", "Fragment config error: $msg")
-                .putString("status", "Fragment config error")
+                .putString("fragmentStatus", "SNI Spoofing config error: $msg")
+                .putString("status", "SNI Spoofing config error")
                 .putString("activeMode", "idle")
                 .apply()
             _state.value = loadState()
@@ -3209,8 +3187,8 @@ class SimorghPublicViewModel(app: Application) : AndroidViewModel(app) {
                     .putBoolean("fragmentConnecting", true)
                     .putBoolean("fragmentConnected", false)
                     .putString("fragmentGeneratedJson", json)
-                    .putString("fragmentStatus", "Fragment connecting • JSON + finalmask ready")
-                    .putString("status", "Fragment connecting")
+                    .putString("fragmentStatus", "SNI Spoofing connecting • Decoy222 ready")
+                    .putString("status", "SNI Spoofing connecting")
                     .putString("activeMode", "fragment")
                     .putLong("startedAt", System.currentTimeMillis())
                     .apply()
@@ -3223,8 +3201,8 @@ class SimorghPublicViewModel(app: Application) : AndroidViewModel(app) {
                     .putBoolean("fragmentConnecting", true)
                     .putBoolean("fragmentConnected", false)
                     .putString("fragmentGeneratedJson", json)
-                    .putString("fragmentStatus", "Fragment connecting • starting Xray")
-                    .putString("status", "Fragment connecting")
+                    .putString("fragmentStatus", "SNI Spoofing connecting • starting Xray")
+                    .putString("status", "SNI Spoofing connecting")
                     .putString("activeMode", "fragment")
                     .putLong("startedAt", System.currentTimeMillis())
                     .apply()
@@ -3233,19 +3211,19 @@ class SimorghPublicViewModel(app: Application) : AndroidViewModel(app) {
                 val intent = Intent(app, RkhVpnService::class.java)
                     .setAction(RkhVpnService.ACTION_START)
                     .putExtra(RkhVpnService.EXTRA_RAW_CONFIG, json)
-                    .putExtra(RkhVpnService.EXTRA_SERVER_NAME, "SIMORGH Fragment")
+                    .putExtra(RkhVpnService.EXTRA_SERVER_NAME, "SIMORGH SNI Spoofing")
                 val result = safeStartCoreService(app, intent)
                 result.onFailure { e ->
                     prefs.edit()
                         .putBoolean("fragmentStartInProgress", false)
                         .putBoolean("fragmentConnecting", false)
                         .putBoolean("fragmentConnected", false)
-                        .putString("fragmentStatus", "Fragment start failed: ${e.message ?: e.javaClass.simpleName}")
-                        .putString("status", "Fragment start failed")
+                        .putString("fragmentStatus", "SNI Spoofing start failed: ${e.message ?: e.javaClass.simpleName}")
+                        .putString("status", "SNI Spoofing start failed")
                         .putString("activeMode", "idle")
                         .putLong("startedAt", 0L)
                         .apply()
-                    log("Fragment service start failed", e)
+                    log("SNI Spoofing service start failed", e)
                     _state.value = loadState()
                 }
                 if (result.isSuccess) {
@@ -3253,8 +3231,8 @@ class SimorghPublicViewModel(app: Application) : AndroidViewModel(app) {
                         .putBoolean("fragmentStartInProgress", false)
                         .putBoolean("fragmentConnecting", true)
                         .putBoolean("fragmentConnected", false)
-                        .putString("fragmentStatus", "Fragment Xray starting...")
-                        .putString("status", "Fragment connecting")
+                        .putString("fragmentStatus", "SNI Spoofing Xray starting...")
+                        .putString("status", "SNI Spoofing connecting")
                         .putString("activeMode", "fragment")
                         .apply()
                     _state.value = loadState()
@@ -3264,12 +3242,12 @@ class SimorghPublicViewModel(app: Application) : AndroidViewModel(app) {
                     .putBoolean("fragmentStartInProgress", false)
                     .putBoolean("fragmentConnecting", false)
                     .putBoolean("fragmentConnected", false)
-                    .putString("fragmentStatus", "Fragment error: ${e.message ?: e.javaClass.simpleName}")
-                    .putString("status", "Fragment error")
+                    .putString("fragmentStatus", "SNI Spoofing error: ${e.message ?: e.javaClass.simpleName}")
+                    .putString("status", "SNI Spoofing error")
                     .putString("activeMode", "idle")
                     .putLong("startedAt", 0L)
                     .apply()
-                log("Safe Fragment connect error", e)
+                log("Safe SNI Spoofing connect error", e)
                 _state.value = loadState()
             } finally {
                 delay(1_500L)
@@ -3283,7 +3261,7 @@ class SimorghPublicViewModel(app: Application) : AndroidViewModel(app) {
     fun fragmentDisconnect() {
         val now = System.currentTimeMillis()
         if (now - lastFragmentStopRequestAt < 900L) {
-            log("Fragment duplicate disconnect tap ignored safely")
+            log("SNI Spoofing duplicate disconnect tap ignored safely")
             return
         }
         lastFragmentStopRequestAt = now
@@ -3294,56 +3272,61 @@ class SimorghPublicViewModel(app: Application) : AndroidViewModel(app) {
         prefs.edit()
             .putBoolean("fragmentStartInProgress", false)
             .putBoolean("fragmentConnecting", false)
-            .putString("fragmentStatus", "Fragment disconnecting...")
-            .putString("status", "Fragment disconnecting")
+            .putString("fragmentStatus", "SNI Spoofing disconnecting...")
+            .putString("status", "SNI Spoofing disconnecting")
             .apply()
         _state.value = loadState()
         viewModelScope.launch(Dispatchers.IO) {
             runCatching { app.startService(intent) }
                 .onFailure { e ->
-                    log("Failed to deliver Fragment ACTION_STOP safely", e)
+                    log("Failed to deliver SNI Spoofing ACTION_STOP safely", e)
                     runCatching { app.stopService(Intent(app, RkhVpnService::class.java)) }
-                        .onFailure { fallback -> log("Fallback stopService for Fragment failed", fallback) }
+                        .onFailure { fallback -> log("Fallback stopService for SNI Spoofing failed", fallback) }
                 }
             kotlinx.coroutines.delay(450L)
             prefs.edit()
                 .putBoolean("fragmentStartInProgress", false)
                 .putBoolean("fragmentConnecting", false)
                 .putBoolean("fragmentConnected", false)
-                .putString("fragmentStatus", "Fragment disconnected")
-                .putString("status", "Fragment disconnected")
+                .putString("fragmentStatus", "SNI Spoofing disconnected")
+                .putString("status", "SNI Spoofing disconnected")
                 .putString("activeMode", "idle")
                 .putLong("startedAt", 0L)
                 .putLong("downloadKbps", 0L)
                 .putLong("uploadKbps", 0L)
                 .apply()
             _state.value = loadState()
-            log("Fragment disconnect requested")
+            log("SNI Spoofing disconnect requested")
         }
     }
 
 
     fun pingFragmentConfig() {
-        viewModelScope.launch(Dispatchers.IO) {
-            val raw = prefs.getString("fragmentConfigInput", "").orEmpty().trim()
-            prefs.edit()
-                .putString("fragmentStatus", "Fragment ping checking...")
-                .putLong("fragmentPingMs", -1L)
-                .apply()
+        val profile = prefs.getString("fragmentSelectedProfile", "Default")
+        val raw = prefs.getString("fragmentConfigInput", "").orEmpty()
+        val address = prefs.getString("fragmentAddress", "").orEmpty()
+        val dial = currentSniMode()
+        val json = runCatching { buildFragmentXrayJson(raw) }.getOrElse {
+            prefs.edit().putString("fragmentStatus", it.message ?: "Invalid SNI profile")
+                .putLong("fragmentPingMs", -1L).apply()
             _state.value = loadState()
-            val ping = runCatching {
-                val json = buildFragmentXrayJson(raw)
-                fragmentXrayLatencyMs(json, 9000)
-            }.getOrNull() ?: fragmentDirectTargetLatencyMs(raw, 7000)
-            prefs.edit()
-                .putLong("fragmentPingMs", ping ?: -1L)
-                .putString("fragmentStatus", if (ping != null) "Ping OK • ${ping}ms" else "Ping failed")
-                .apply()
+            return
+        }
+        prefs.edit().putString("fragmentStatus", "SNI Spoofing ping checking...")
+            .putLong("fragmentPingMs", -1L).apply()
+        _state.value = loadState()
+        viewModelScope.launch {
+            val ping = withContext(Dispatchers.IO) { fragmentXrayLatencyMs(json, 9000) }
+            if (prefs.getString("fragmentSelectedProfile", "Default") != profile ||
+                prefs.getString("fragmentConfigInput", "").orEmpty() != raw ||
+                prefs.getString("fragmentAddress", "").orEmpty() != address ||
+                currentSniMode() != dial) return@launch
+            prefs.edit().putLong("fragmentPingMs", ping ?: -1L)
+                .putString("fragmentStatus", if (ping != null) "Ping OK • ${ping}ms" else "Ping failed").apply()
             saveSelectedFragmentProfileFromPrefs()
             _state.value = loadState()
         }
     }
-
 
     private fun fragmentXrayLatencyMs(finalJson: String, timeoutMs: Int): Long? {
         var process: Process? = null
@@ -3355,7 +3338,7 @@ class SimorghPublicViewModel(app: Application) : AndroidViewModel(app) {
             val workDir = File(app.cacheDir, "fragment-xray-ping").apply { mkdirs() }
             pruneRuntimeDir(workDir)
             val runtimeConfig = XrayBinaryConfigBuilder.socksConfigFromRaw(finalJson, socksPort)
-            configFile = File(workDir, "fragment_ping_${System.currentTimeMillis()}.json").apply { writeText(runtimeConfig) }
+            configFile = File(workDir, "fragment_ping_${System.currentTimeMillis()}.json").apply { writeText(com.rkh.vpn.core.PattConfig.runtime(runtimeConfig)) }
             process = ProcessBuilder(listOf(xray.absolutePath, "run", "-config", configFile!!.absolutePath))
                 .directory(workDir)
                 .redirectErrorStream(true)
@@ -3371,7 +3354,7 @@ class SimorghPublicViewModel(app: Application) : AndroidViewModel(app) {
                         socket.tcpNoDelay = true
                         socket.soTimeout = timeoutMs
                         socket.connect(InetSocketAddress("127.0.0.1", socksPort), timeoutMs)
-                        // Real Fragment ping: traffic goes through temporary Xray using the final generated JSON.
+                        // Real SNI Spoofing ping: traffic goes through temporary Xray using the final generated JSON.
                         socks5Connect(socket, host, 443)
                         verifyFragmentTlsOverXray(socket, host, timeoutMs)
                     }
@@ -3395,143 +3378,19 @@ class SimorghPublicViewModel(app: Application) : AndroidViewModel(app) {
             endpointIdentificationAlgorithm = "HTTPS"
         }
         tls.startHandshake()
-        val request = "HEAD /generate_204 HTTP/1.1\r\nHost: $host\r\nUser-Agent: SIMORGH-Fragment-Ping/1.0\r\nConnection: close\r\n\r\n".toByteArray(Charsets.US_ASCII)
+        val request = "HEAD /generate_204 HTTP/1.1\r\nHost: $host\r\nUser-Agent: SIMORGH-SNI-Ping/1.0\r\nConnection: close\r\n\r\n".toByteArray(Charsets.US_ASCII)
         tls.getOutputStream().write(request)
         tls.getOutputStream().flush()
         val line = readHttpStatusLine(tls)
-        if (!line.startsWith("HTTP/", ignoreCase = true)) error("No HTTPS response through Fragment route")
-    }
-
-    private fun fragmentDirectTargetLatencyMs(rawInput: String, timeoutMs: Int): Long? {
-        val target = fragmentTargetFromRaw(rawInput) ?: return null
-        val host = prefs.getString("fragmentAddress", "").orEmpty().trim().ifBlank { target.first }
-        val port = target.second.coerceIn(1, 65535)
-        if (host.isBlank()) return null
-        return runCatching {
-            val started = System.nanoTime()
-            Socket().use { socket ->
-                socket.tcpNoDelay = true
-                socket.soTimeout = timeoutMs
-                socket.connect(InetSocketAddress(host, port), timeoutMs)
-            }
-            ((System.nanoTime() - started) / 1_000_000L).coerceAtLeast(1L)
-        }.getOrNull()
-    }
-
-    private data class FragmentDetectedSettings(
-        val packets: String,
-        val lengths: String,
-        val delays: String,
-        val maxSplit: String
-    )
-
-    private fun detectFragmentSettings(rawInput: String): FragmentDetectedSettings? {
-        val raw = rawInput.replace("﻿", "").trim()
-        if (!raw.startsWith("{")) return null
-        return runCatching {
-            val settings = JSONObject(raw)
-                .optJSONObject("finalmask")
-                ?.optJSONArray("tcp")
-                ?.optJSONObject(0)
-                ?.optJSONObject("settings")
-                ?: return@runCatching null
-            FragmentDetectedSettings(
-                packets = settings.optString("packets", "tlshello").ifBlank { "tlshello" },
-                lengths = jsonArrayToCsv(settings.optJSONArray("lengths"), "3-5,6-8,10-20"),
-                delays = jsonArrayToCsv(settings.optJSONArray("delays"), "1-2,5-6,10-20"),
-                maxSplit = settings.optInt("maxSplit", 64).coerceIn(1, 1024).toString()
-            )
-        }.getOrNull()
-    }
-
-    private fun jsonArrayToCsv(arr: JSONArray?, fallback: String): String {
-        if (arr == null || arr.length() == 0) return fallback
-        return (0 until arr.length()).joinToString(",") { index -> arr.optString(index).trim() }.ifBlank { fallback }
+        if (!line.startsWith("HTTP/", ignoreCase = true)) error("No HTTPS response through SNI Spoofing route")
     }
 
     private fun buildFragmentXrayJson(rawInput: String): String {
-        val raw = rawInput.replace("﻿", "").trim()
-        if (raw.isBlank()) error("Paste a VLESS or Trojan config")
-
-        val base = when {
-            raw.startsWith("{") -> JSONObject(raw)
-            raw.startsWith("vless://", ignoreCase = true) || raw.startsWith("trojan://", ignoreCase = true) -> {
-                // کاربر معمولاً لینک خام VLESS/Trojan وارد می‌کند.
-                // اینجا اول لینک با parser خود Xray به JSON معتبر تبدیل می‌شود،
-                // بعد finalmask با JSONObject.put به ریشه JSON اضافه می‌شود؛
-                // هیچ string-concat دستی انجام نمی‌شود که parse JSON خراب شود.
-                JSONObject(XrayConfigBuilder.configFromRaw(raw))
-            }
-            else -> error("Paste a VLESS or Trojan config")
-        }
-
-        applyFragmentAddressOverride(base)
-        base.put("finalmask", fragmentFinalMaskJson())
-
-        val generated = base.toString(2)
-        // Validate once more after finalmask insertion so a broken JSON never reaches Xray.
-        JSONObject(generated)
-        return generated
-    }
-
-    private fun applyFragmentAddressOverride(base: JSONObject) {
-        val manualAddress = prefs.getString("fragmentAddress", "").orEmpty().trim()
-        var effectiveAddress = ""
-
-        val outbounds = base.optJSONArray("outbounds")
-        if (outbounds != null) {
-            for (i in 0 until outbounds.length()) {
-                val outbound = outbounds.optJSONObject(i) ?: continue
-                val protocol = outbound.optString("protocol").lowercase(Locale.US)
-                if (protocol == "vless") {
-                    val vnext = outbound.optJSONObject("settings")?.optJSONArray("vnext")?.optJSONObject(0)
-                    if (vnext != null) {
-                        val current = vnext.optString("address").trim()
-                        val chosen = manualAddress.ifBlank { current }
-                        if (chosen.isNotBlank()) {
-                            vnext.put("address", chosen)
-                            effectiveAddress = chosen
-                            break
-                        }
-                    }
-                } else if (protocol == "trojan") {
-                    val server = outbound.optJSONObject("settings")?.optJSONArray("servers")?.optJSONObject(0)
-                    if (server != null) {
-                        val current = server.optString("address").trim()
-                        val chosen = manualAddress.ifBlank { current }
-                        if (chosen.isNotBlank()) {
-                            server.put("address", chosen)
-                            effectiveAddress = chosen
-                            break
-                        }
-                    }
-                }
-            }
-        }
-
-        prefs.edit().putString("fragmentEffectiveAddress", effectiveAddress).apply()
-    }
-
-    private fun fragmentFinalMaskJson(): JSONObject {
-        return JSONObject().apply {
-            put("tcp", JSONArray().put(JSONObject().apply {
-                put("type", "fragment")
-                put("settings", JSONObject().apply {
-                    put("packets", prefs.getString("fragmentPackets", "tlshello").orEmpty().ifBlank { "tlshello" })
-                    put("lengths", JSONArray(fragmentCsvValues(prefs.getString("fragmentLengths", "3-5,6-8,10-20").orEmpty())))
-                    put("delays", JSONArray(fragmentCsvValues(prefs.getString("fragmentDelays", "1-2,5-6,10-20").orEmpty())))
-                    put("maxSplit", (prefs.getString("fragmentMaxSplit", "64").orEmpty().toIntOrNull() ?: 64).coerceIn(1, 1024))
-                })
-            }))
-        }
-    }
-
-
-    private fun fragmentCsvValues(text: String): List<String> {
-        return text.split(',', '\n', ';')
-            .map { it.trim() }
-            .filter { it.isNotBlank() }
-            .ifEmpty { listOf("3-5") }
+        val overrideAddress = prefs.getString("fragmentAddress", "").orEmpty().trim()
+        val base = com.rkh.vpn.core.SniSpoofing.build(rawInput, overrideAddress, currentSniMode())
+        val effective = fragmentTargetFromRaw(base.toString())?.first.orEmpty()
+        prefs.edit().putString("fragmentEffectiveAddress", effective).apply()
+        return base.toString()
     }
 
     private fun fragmentTargetFromRaw(rawInput: String): Pair<String, Int>? {
@@ -3544,13 +3403,13 @@ class SimorghPublicViewModel(app: Application) : AndroidViewModel(app) {
                     val out = outs.optJSONObject(i) ?: continue
                     when (out.optString("protocol").lowercase(Locale.US)) {
                         "vless" -> {
-                            val vnext = out.optJSONObject("settings")?.optJSONArray("vnext")?.optJSONObject(0)
+                            val vnext = out.optJSONObject("settings")?.optJSONArray("vnext")?.optJSONObject(0) ?: out.optJSONObject("settings")
                             val address = vnext?.optString("address").orEmpty()
                             val port = vnext?.optInt("port", 443) ?: 443
                             if (address.isNotBlank()) return@runCatching (address to port)
                         }
                         "trojan" -> {
-                            val server = out.optJSONObject("settings")?.optJSONArray("servers")?.optJSONObject(0)
+                            val server = out.optJSONObject("settings")?.optJSONArray("servers")?.optJSONObject(0) ?: out.optJSONObject("settings")
                             val address = server?.optString("address").orEmpty()
                             val port = server?.optInt("port", 443) ?: 443
                             if (address.isNotBlank()) return@runCatching (address to port)
@@ -3779,6 +3638,7 @@ class SimorghPublicViewModel(app: Application) : AndroidViewModel(app) {
         when (field) {
             "tunnelEnable" -> edit.putBoolean("nipoTunnelEnable", value)
             "connectionReuse" -> edit.putBoolean("nipoConnectionReuse", value)
+            "aesEnable" -> edit.putBoolean("nipoAesEnable", value)
             "tlsEnable" -> edit.putBoolean("nipoTlsEnable", value)
             "tlsVerifyPeer" -> edit.putBoolean("nipoTlsVerifyPeer", value)
         }
@@ -3880,6 +3740,7 @@ class SimorghPublicViewModel(app: Application) : AndroidViewModel(app) {
             pullTimeout = cfg.optStringCompat("pullTimeout", "50"),
             tunnelEnable = cfg.optBooleanCompat("tunnelEnable", false),
             connectionReuse = cfg.optBooleanCompat("connectionReuse", true),
+            aesEnable = cfg.optBooleanCompat("aesEnable", true),
             tlsEnable = cfg.optBooleanCompat("tlsEnable", true),
             tlsVerifyPeer = cfg.optBooleanCompat("tlsVerifyPeer", false),
             tlsCertFile = cfg.optStringCompat("tlsCertFile", "/etc/nipovpn/server.crt"),
@@ -3919,6 +3780,7 @@ class SimorghPublicViewModel(app: Application) : AndroidViewModel(app) {
         pullTimeout = prefs.getString("nipoPullTimeout", "50").orEmpty().ifBlank { "50" },
         tunnelEnable = prefs.getBoolean("nipoTunnelEnable", false),
         connectionReuse = prefs.getBoolean("nipoConnectionReuse", true),
+        aesEnable = prefs.getBoolean("nipoAesEnable", true),
         tlsEnable = prefs.getBoolean("nipoTlsEnable", true),
         tlsVerifyPeer = prefs.getBoolean("nipoTlsVerifyPeer", false),
         tlsCertFile = prefs.getString("nipoTlsCertFile", "/etc/nipovpn/server.crt").orEmpty(),
@@ -3952,6 +3814,7 @@ class SimorghPublicViewModel(app: Application) : AndroidViewModel(app) {
             "userAgent" -> p.copy(userAgent = editPreview.second)
             "tunnelEnable" -> p.copy(tunnelEnable = editPreview.second.toBoolean())
             "connectionReuse" -> p.copy(connectionReuse = editPreview.second.toBoolean())
+            "aesEnable" -> p.copy(aesEnable = editPreview.second.toBoolean())
             "tlsEnable" -> p.copy(tlsEnable = editPreview.second.toBoolean())
             "tlsVerifyPeer" -> p.copy(tlsVerifyPeer = editPreview.second.toBoolean())
             else -> p
@@ -3986,6 +3849,7 @@ class SimorghPublicViewModel(app: Application) : AndroidViewModel(app) {
             .putString("nipoPullTimeout", profile.pullTimeout.ifBlank { "50" })
             .putBoolean("nipoTunnelEnable", profile.tunnelEnable)
             .putBoolean("nipoConnectionReuse", profile.connectionReuse)
+            .putBoolean("nipoAesEnable", profile.aesEnable)
             .putBoolean("nipoTlsEnable", profile.tlsEnable)
             .putBoolean("nipoTlsVerifyPeer", profile.tlsVerifyPeer)
             .putString("nipoTlsCertFile", profile.tlsCertFile)
@@ -4014,6 +3878,7 @@ class SimorghPublicViewModel(app: Application) : AndroidViewModel(app) {
                     pullTimeout = cfg.optStringCompat("pullTimeout", "50"),
                     tunnelEnable = cfg.optBooleanCompat("tunnelEnable", false),
                     connectionReuse = cfg.optBooleanCompat("connectionReuse", true),
+                    aesEnable = cfg.optBooleanCompat("aesEnable", true),
                     tlsEnable = cfg.optBooleanCompat("tlsEnable", true),
                     tlsVerifyPeer = cfg.optBooleanCompat("tlsVerifyPeer", false),
                     tlsCertFile = cfg.optStringCompat("tlsCertFile", "/etc/nipovpn/server.crt"),
@@ -4060,6 +3925,7 @@ class SimorghPublicViewModel(app: Application) : AndroidViewModel(app) {
             put("pullTimeout", profile.pullTimeout)
             put("tunnelEnable", profile.tunnelEnable)
             put("connectionReuse", profile.connectionReuse)
+            put("aesEnable", profile.aesEnable)
             put("tlsEnable", profile.tlsEnable)
             put("tlsVerifyPeer", profile.tlsVerifyPeer)
             put("tlsCertFile", profile.tlsCertFile)
@@ -4084,23 +3950,10 @@ class SimorghPublicViewModel(app: Application) : AndroidViewModel(app) {
         return buildString {
             append("---\n")
             append("general:\n")
-            append("  token: ${yamlQuote(profile.token)}\n")
-            append("  protocol: $protocol\n")
-            append("  fakeUrls:\n")
-            append(yamlList(profile.fakeUrls, listOf("nipo.ciron.net"), "    ")).append('\n')
-            append("  methods:\n")
-            append(yamlList(profile.methods, listOf("GET", "POST", "PUT", "DELETE"), "    ")).append('\n')
-            append("  endPoints:\n")
-            append(yamlList(profile.endPoints, listOf("api", "login", "user", "update"), "    ")).append('\n')
             append("  timeout: ${profile.timeout.toIntOrNull() ?: 10}\n")
-            append("  pullTimeout: ${profile.pullTimeout.toIntOrNull() ?: 50}\n")
             append("  tunnelEnable: ${profile.tunnelEnable}\n")
-            append("  connectionReuse: ${profile.connectionReuse}\n")
             append("  tlsEnable: ${profile.tlsEnable}\n")
-            append("  tlsVerifyPeer: ${profile.tlsVerifyPeer}\n")
-            append("  tlsCertFile: ${yamlQuote(profile.tlsCertFile)}\n")
-            append("  tlsKeyFile: ${yamlQuote(profile.tlsKeyFile)}\n")
-            append("  tlsCaFile: ${yamlQuote(profile.tlsCaFile)}\n")
+            append("  aesEnable: ${profile.aesEnable}\n")
             append("log:\n")
             append("  logLevel: ${yamlQuote(logLevel)}\n")
             append("  logFile: \"nipovpn.log\"\n")
@@ -4111,6 +3964,18 @@ class SimorghPublicViewModel(app: Application) : AndroidViewModel(app) {
             append("  listenIp: \"0.0.0.0\"\n")
             append("  listenPort: 80\n")
             append("agent:\n")
+            append("  token: ${yamlQuote(profile.token)}\n")
+            append("  protocol: $protocol\n")
+            append("  fakeUrls:\n")
+            append(yamlList(profile.fakeUrls, listOf("nipo.ciron.net"), "    ")).append('\n')
+            append("  methods:\n")
+            append(yamlList(profile.methods, listOf("GET", "POST", "PUT", "DELETE"), "    ")).append('\n')
+            append("  endPoints:\n")
+            append(yamlList(profile.endPoints, listOf("api", "login", "user", "update"), "    ")).append('\n')
+            append("  pullTimeout: ${profile.pullTimeout.toIntOrNull() ?: 50}\n")
+            append("  connectionReuse: ${profile.connectionReuse}\n")
+            append("  tlsVerifyPeer: ${profile.tlsVerifyPeer}\n")
+            append("  tlsCaFile: ${yamlQuote(profile.tlsCaFile)}\n")
             append("  threads: 8\n")
             append("  listenIp: \"127.0.0.1\"\n")
             append("  listenPort: 9992\n")
@@ -4592,7 +4457,7 @@ class SimorghPublicViewModel(app: Application) : AndroidViewModel(app) {
             val workDir = File(app.cacheDir, "cf-xray-latency").apply { mkdirs() }
             pruneRuntimeDir(workDir)
             val config = buildCfLatencyXrayConfig(cf, cleanIp, socksPort)
-            configFile = File(workDir, "cf_latency_${System.currentTimeMillis()}.json").apply { writeText(config) }
+            configFile = File(workDir, "cf_latency_${System.currentTimeMillis()}.json").apply { writeText(com.rkh.vpn.core.PattConfig.runtime(config)) }
             process = ProcessBuilder(listOf(xray.absolutePath, "run", "-config", configFile!!.absolutePath))
                 .directory(workDir).redirectErrorStream(true).start()
             Thread.sleep(650)
@@ -4878,7 +4743,7 @@ class SimorghPublicViewModel(app: Application) : AndroidViewModel(app) {
             }
             when {
                 simpleConnected -> putConnected("simple", "Simple XRAY Connected")
-                fragmentConnected -> putConnected("fragment", "Fragment Connected")
+                fragmentConnected -> putConnected("fragment", "SNI Spoofing Connected")
                 nipoConnected -> putConnected("nipo", "NipoVPN Connected")
                 stormDnsConnected -> putConnected("stormdns", "MasterDNS Connected")
             }
@@ -4959,17 +4824,17 @@ class SimorghPublicViewModel(app: Application) : AndroidViewModel(app) {
             else -> prefs.getString("stormDnsStatus", "MasterDNS ready").orEmpty().replace("StormDNS", "MasterDNS")
         }
         val fragmentStatusNow = when {
-            fragmentConnected -> "Fragment Connected"
-            fragmentConnecting -> prefs.getString("fragmentStatus", "Fragment Connecting").orEmpty().takeUnless { it.contains("starting", true) && coreBackendConnected }.orEmpty().ifBlank { "Fragment Connecting" }
-            else -> prefs.getString("fragmentStatus", "Fragment ready").orEmpty()
+            fragmentConnected -> "SNI Spoofing Connected"
+            fragmentConnecting -> prefs.getString("fragmentStatus", "SNI Spoofing Connecting").orEmpty().takeUnless { it.contains("starting", true) && coreBackendConnected }.orEmpty().ifBlank { "SNI Spoofing Connecting" }
+            else -> prefs.getString("fragmentStatus", "SNI Spoofing ready").orEmpty()
         }
         val globalStatusNow = when {
-            fragmentConnected -> "Fragment Connected"
+            fragmentConnected -> "SNI Spoofing Connected"
             nipoConnected -> "NipoVPN Connected"
             stormDnsConnected -> "MasterDNS Connected"
             simpleConnected -> if (rawStatusNow.contains("connecting", true) || rawStatusNow.contains("starting", true)) "Simple XRAY Connected" else rawStatusNow.ifBlank { "Simple XRAY Connected" }
             connected -> rawStatusNow.ifBlank { if (activeModeNow == "proxy") "MSP Proxy Connected" else "MSP VPN Connected" }
-            fragmentConnecting -> "Fragment Connecting"
+            fragmentConnecting -> "SNI Spoofing Connecting"
             nipoConnecting -> "NipoVPN Connecting"
             stormDnsConnecting -> "MasterDNS Connecting"
             simpleConnecting -> rawStatusNow.ifBlank { "Simple XRAY Connecting" }
@@ -5048,12 +4913,9 @@ class SimorghPublicViewModel(app: Application) : AndroidViewModel(app) {
             fragmentConnecting = fragmentConnecting,
             fragmentStatus = fragmentStatusNow,
             fragmentConfigInput = prefs.getString("fragmentConfigInput", "").orEmpty(),
+            sniDialMode = currentSniMode(),
             fragmentAddress = prefs.getString("fragmentAddress", "").orEmpty(),
             fragmentEffectiveAddress = prefs.getString("fragmentEffectiveAddress", "").orEmpty(),
-            fragmentPackets = prefs.getString("fragmentPackets", "tlshello").orEmpty().ifBlank { "tlshello" },
-            fragmentLengths = prefs.getString("fragmentLengths", "3-5,6-8,10-20").orEmpty().ifBlank { "3-5,6-8,10-20" },
-            fragmentDelays = prefs.getString("fragmentDelays", "1-2,5-6,10-20").orEmpty().ifBlank { "1-2,5-6,10-20" },
-            fragmentMaxSplit = prefs.getString("fragmentMaxSplit", "64").orEmpty().ifBlank { "64" },
             fragmentPingMs = prefs.getLong("fragmentPingMs", -1L),
             fragmentProfiles = fragmentProfileNames(),
             fragmentSelectedProfile = prefs.getString("fragmentSelectedProfile", "Default").orEmpty().ifBlank { "Default" },
@@ -5096,6 +4958,7 @@ class SimorghPublicViewModel(app: Application) : AndroidViewModel(app) {
             nipoPullTimeout = prefs.getString("nipoPullTimeout", "50").orEmpty().ifBlank { "50" },
             nipoTunnelEnable = prefs.getBoolean("nipoTunnelEnable", false),
             nipoConnectionReuse = prefs.getBoolean("nipoConnectionReuse", true),
+            nipoAesEnable = prefs.getBoolean("nipoAesEnable", true),
             nipoTlsEnable = prefs.getBoolean("nipoTlsEnable", true),
             nipoTlsVerifyPeer = prefs.getBoolean("nipoTlsVerifyPeer", false),
             nipoTlsCertFile = prefs.getString("nipoTlsCertFile", "/etc/nipovpn/server.crt").orEmpty(),
@@ -5181,20 +5044,18 @@ class SimorghPublicViewModel(app: Application) : AndroidViewModel(app) {
             edit.putString("fragmentAddress", "")
             changed = true
         }
-        if (!prefs.contains("fragmentPackets")) {
-            edit.putString("fragmentPackets", "tlshello")
-            changed = true
-        }
-        if (!prefs.contains("fragmentLengths")) {
-            edit.putString("fragmentLengths", "3-5,6-8,10-20")
-            changed = true
-        }
-        if (!prefs.contains("fragmentDelays")) {
-            edit.putString("fragmentDelays", "1-2,5-6,10-20")
-            changed = true
-        }
-        if (!prefs.contains("fragmentMaxSplit")) {
-            edit.putString("fragmentMaxSplit", "64")
+        // Preserve profile names, links and addresses, but discard measurements made without Decoy222.
+        if (!prefs.getBoolean("sniProfilesV1", false)) {
+            val profiles = fragmentProfilesArray()
+            for (i in 0 until profiles.length()) {
+                profiles.optJSONObject(i)?.apply {
+                    put("pingMs", -1L)
+                    listOf("packets", "lengths", "delays", "maxSplit").forEach { remove(it) }
+                }
+            }
+            edit.putString("fragmentProfilesJson", profiles.toString())
+                .putBoolean("sniProfilesV1", true).putLong("fragmentPingMs", -1L)
+                .remove("fragmentGeneratedJson").putString("fragmentStatus", "SNI Spoofing ready")
             changed = true
         }
         if (!prefs.contains("fragmentSelectedProfile")) {
@@ -5260,6 +5121,7 @@ class SimorghPublicViewModel(app: Application) : AndroidViewModel(app) {
         if (!prefs.contains("nipoEndPoints")) { edit.putString("nipoEndPoints", "api\nlogin\nuser\nupdate"); changed = true }
         if (!prefs.contains("nipoTimeout")) { edit.putString("nipoTimeout", "10"); changed = true }
         if (!prefs.contains("nipoPullTimeout")) { edit.putString("nipoPullTimeout", "50"); changed = true }
+        if (!prefs.contains("nipoAesEnable")) { edit.putBoolean("nipoAesEnable", true); changed = true }
         if (!prefs.contains("nipoTlsEnable")) { edit.putBoolean("nipoTlsEnable", true); changed = true }
         if (!prefs.contains("nipoConnectionReuse")) { edit.putBoolean("nipoConnectionReuse", true); changed = true }
         if (!prefs.contains("nipoTlsVerifyPeer")) { edit.putBoolean("nipoTlsVerifyPeer", false); changed = true }

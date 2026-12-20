@@ -9,10 +9,9 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose") version "2.0.21"
 }
 
-// SIMORGH VPN: Public/Private mode, stable native binaries, liquid glass cards.
+// SIMORGH VPN v3.0.0: Aurora Glass UI, stable native binaries, unified transport engine.
 // Native downloader is restricted to official GitHub release URLs only.
 // Optional SHA-256 verification can be enabled with Gradle properties:
-//   -Psimorgh.xrayArm64ZipSha256=<expected xray zip sha256>
 //   -Psimorgh.stormDnsTermuxArm64ZipSha256=<expected StormDNS Termux ARM64 zip sha256>
 //   -Psimorgh.tun2proxyAndroidLibsZipSha256=<expected tun2proxy android libs zip sha256; optional; default uses v0.7.20 because it exports the Android fd-run ABI>
 //   -Psimorgh.refreshStormDns=true|false  (default: true)
@@ -35,8 +34,8 @@ android {
         applicationId = "com.rkh.simorgh"
         minSdk = 29
         targetSdk = 36
-        versionCode = 200001
-        versionName = "V2.0.1"
+        versionCode = 300000
+        versionName = "3.0.0"
 
         // StormDNS/Xray runtime binaries are ARM64 Android builds; keep native build packaging aligned.
         ndk {
@@ -95,6 +94,7 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.work:work-runtime-ktx:2.10.0")
 
 
@@ -373,50 +373,20 @@ fun isElfBinary(file: File): Boolean {
 
 tasks.register("ensureArm64NativeBinaries") {
     group = "build setup"
-    description = "Auto-downloads Xray, official StormDNS Termux/Android ARM64, and tun2proxy Android JNI libraries."
+    description = "Checks bundled PattNG Xray and downloads official StormDNS Termux/Android ARM64, and tun2proxy Android JNI libraries."
     doLast {
         val outDir = arm64NativeDir.asFile
         outDir.mkdirs()
-        val expectedXrayZipSha256 = providers.gradleProperty("simorgh.xrayArm64ZipSha256").orNull
                 val expectedStormDnsZipSha256 = providers.gradleProperty("simorgh.stormDnsTermuxArm64ZipSha256").orNull
         val expectedTun2proxyZipSha256 = providers.gradleProperty("simorgh.tun2proxyAndroidLibsZipSha256").orNull
-        val refreshXray = providers.gradleProperty("simorgh.refreshXray").orNull?.toBooleanStrictOrNull() ?: true
         val refreshStormDns = providers.gradleProperty("simorgh.refreshStormDns").orNull?.toBooleanStrictOrNull() ?: true
         val refreshTun2proxy = providers.gradleProperty("simorgh.refreshTun2proxy").orNull?.toBooleanStrictOrNull() ?: true
         val libXray = File(outDir, "libxray.so")
         val libStormDns = File(outDir, "libstormdns.so")
         val libTun2proxyArm64 = File(outDir, "libtun2proxy.so")
 
-        val xrayZip = nativeTmpDir.file("xray-arm64-v8a-v26.6.27.zip").asFile
-        val geositeDat = xrayAssetDir.file("geosite.dat").asFile
-        val geoipDat = xrayAssetDir.file("geoip.dat").asFile
-        val needsXrayZip =
-            refreshXray ||
-            !libXray.exists() || libXray.length() < 1_000_000L ||
-            !geositeDat.exists() || geositeDat.length() < 100_000L ||
-            !geoipDat.exists() || geoipDat.length() < 100_000L
-
-        if (needsXrayZip) {
-            downloadWithFallback(
-                listOf(
-                    "https://github.com/XTLS/Xray-core/releases/download/v26.6.27/Xray-android-arm64-v8a.zip"
-                ),
-                xrayZip,
-                "xray/arm64-v8a + geo assets"
-            )
-            verifySha256(xrayZip, expectedXrayZipSha256, "xray/arm64-v8a zip")
-        }
-
-        if (refreshXray || !libXray.exists() || libXray.length() < 1_000_000L) {
-            extractBinaryFromZip(xrayZip, "xray", libXray, 1_000_000L)
-        }
-
-        if (refreshXray || !geositeDat.exists() || geositeDat.length() < 100_000L) {
-            extractAssetFromZip(xrayZip, "geosite.dat", geositeDat, 100_000L)
-        }
-        if (refreshXray || !geoipDat.exists() || geoipDat.length() < 100_000L) {
-            extractAssetFromZip(xrayZip, "geoip.dat", geoipDat, 100_000L)
-        }
+        // PattNG 2.4.6-P83, patterniha/Xray-core be084ade21cd
+        verifySha256(libXray, "22bf9c8b4c0406feac9800e4b411b0c3e2f3834a21c1dddfc36891c7f099520d", "PattNG Xray 26.12.15")
 
         val stormDnsZip = nativeTmpDir.file("StormDNS_Client_Termux_ARM64.zip").asFile
         val stormDnsConfig = stormDnsAssetDir.file("client_config.toml").asFile
@@ -451,6 +421,7 @@ tasks.register("ensureArm64NativeBinaries") {
         validateNativeExecutable("libxray.so", 1_000_000L)
         validateNativeFile("libstormdns.so", 100_000L)
         validateNativeFile("libtun2proxy.so", 100_000L)
+        verifySha256(arm64NativeDir.file("libnipovpn.so").asFile, "9c17ccf630a2310b890d01bdeb57ab1f9289f5cac51271234ef89ff7c545566f", "NipoVPN Android 3.2.0")
         validateNativeExecutable("libnipovpn.so", 1_000_000L)
         val dnsttExecutable = arm64NativeDir.file("libdnstt.so").asFile
         check(dnsttExecutable.setExecutable(true, false) || dnsttExecutable.canExecute()) {

@@ -114,7 +114,7 @@ class PingEngine(private val context: Context) {
         val socksPort = findFreePort()
         val configFile = File(runtimeDir, "config.json")
         val configJson = XrayBinaryConfigBuilder.socksConfigFromRaw(server.raw, socksPort)
-        configFile.writeText(configJson)
+        configFile.writeText(PattConfig.runtime(configJson))
         val assetDir = prepareXrayAssetDir(configJson)
         var process: Process? = null
         val logLines = mutableListOf<String>()
@@ -134,7 +134,7 @@ class PingEngine(private val context: Context) {
                     proc.inputStream.bufferedReader().useLines { lines ->
                         lines.forEach { line ->
                             synchronized(logLines) {
-                                if (logLines.size < 18) logLines += line.take(180)
+                                if (logLines.size < 18) logLines += line.takeLast(480)
                             }
                         }
                     }
@@ -143,8 +143,10 @@ class PingEngine(private val context: Context) {
             gobbler.isDaemon = true
             gobbler.start()
 
-            if (!waitForLocalPort(socksPort, bootTimeoutMs)) {
-                val details = synchronized(logLines) { logLines.joinToString(" | ") }
+            if (!waitForLocalPort(socksPort, bootTimeoutMs, proc)) {
+                gobbler.join(120)
+                val details = synchronized(logLines) { logLines.lastOrNull { it.contains("Failed to start") } ?: logLines.lastOrNull().orEmpty() }
+                log("Xray ping startup failed on port $socksPort: ${details.takeLast(260)}")
                 error("Xray SOCKS port did not open. ${details.ifBlank { "No Xray output" }}")
             }
 
@@ -190,22 +192,7 @@ class PingEngine(private val context: Context) {
         if (!configJson.contains("geosite:") && !configJson.contains("geoip:")) {
             return File(context.cacheDir, "xray-empty-assets").apply { mkdirs() }
         }
-        return File(context.filesDir, "xray-assets").apply {
-            mkdirs()
-            ensureXrayGeoAssets(this)
-        }
-    }
-
-    private fun ensureXrayGeoAssets(assetDir: File) {
-        listOf("geosite.dat", "geoip.dat").forEach { assetName ->
-            val outFile = File(assetDir, assetName)
-            if (outFile.exists() && outFile.length() > 1024L) return@forEach
-            runCatching {
-                context.assets.open("xray/$assetName").use { input ->
-                    outFile.outputStream().use { output -> input.copyTo(output) }
-                }
-            }
-        }
+        return XrayAssets.directory(context)
     }
 
     private fun measureProxyRoundTrip(port: Int, timeoutMs: Int = 5000): Long {
@@ -252,9 +239,9 @@ class PingEngine(private val context: Context) {
         return (System.currentTimeMillis() - started).coerceAtLeast(1L)
     }
 
-    private fun waitForLocalPort(port: Int, timeoutMs: Long): Boolean {
+    private fun waitForLocalPort(port: Int, timeoutMs: Long, child: Process): Boolean {
         val start = System.currentTimeMillis()
-        while (System.currentTimeMillis() - start < timeoutMs) {
+        while (System.currentTimeMillis() - start < timeoutMs && child.isAlive) {
             try {
                 Socket().use { s ->
                     s.connect(InetSocketAddress("127.0.0.1", port), 180)

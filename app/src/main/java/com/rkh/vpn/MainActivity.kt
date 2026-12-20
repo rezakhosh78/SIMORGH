@@ -6,6 +6,8 @@ import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -35,12 +37,23 @@ class MainActivity : ComponentActivity() {
     private enum class PendingVpnMode { PUBLIC, PRIVATE, CF, SIMPLE, SIMPLE_NEXT, SIMPLE_CONFIG, FRAGMENT, NIPO, STORMDNS, RAVAN, DESYNC }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        )
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= 33) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 12)
         }
 
         setContent {
+            val useDarkIcons = !com.rkh.vpn.ui.AuroraPalette.night.value
+            androidx.compose.runtime.SideEffect {
+                androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = useDarkIcons
+                    isAppearanceLightNavigationBars = useDarkIcons
+                }
+            }
             fun pendingVpnPrefs() = getSharedPreferences("simorgh_pending_vpn", MODE_PRIVATE)
             fun loadPendingVpnMode(): PendingVpnMode? = runCatching {
                 val saved = pendingVpnPrefs().getString("mode", "").orEmpty()
@@ -89,13 +102,16 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
+            var pendingDns by remember { mutableStateOf("") }
             fun launchRavan(page: String) {
                 stopIndependentTransports("Ravan/$page", stopRavan = false)
                 RKhVpnLogStore.append(this, "IndependentUI", "Launching Ravan transport=$page")
                 val intent = Intent(this, RavanVpnService::class.java)
                     .setAction(RavanVpnService.ACTION_START)
                     .putExtra(RavanVpnService.EXTRA_TRANSPORT, page)
+                    .putExtra("dnsOptions", pendingDns)
                     .putExtra(RavanVpnService.EXTRA_NESTED, page == "warp_in_warp")
+                pendingDns = ""
                 if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
             }
             fun launchDesync() {
@@ -167,7 +183,7 @@ class MainActivity : ComponentActivity() {
                         publicVm.simpleConnectSelectedAfterPermission()
                     }
                     PendingVpnMode.FRAGMENT -> {
-                        stopIndependentTransports("Fragment")
+                        stopIndependentTransports("SNI Spoofing")
                         safeStopService(Intent(this, SimorghPublicVpnService::class.java).setAction(SimorghPublicVpnService.ACTION_STOP))
                         vm.markUiDisconnectedOnly()
                         publicVm.fragmentConnectAfterPermission()
@@ -386,15 +402,12 @@ class MainActivity : ComponentActivity() {
                         }
                     }.onFailure { e ->
                         val summary = e.message ?: e.javaClass.simpleName
-                        publicVm.setMspStartError("Fragment click error: $summary")
+                        publicVm.setMspStartError("SNI Spoofing click error: $summary")
                     }
                 },
                 onFragmentConfigChanged = { publicVm.setFragmentConfigInput(it) },
+                onSniDialModeChanged = { publicVm.setSniDialMode(it) },
                 onFragmentAddressChanged = { publicVm.setFragmentAddress(it) },
-                onFragmentPacketsChanged = { publicVm.setFragmentPackets(it) },
-                onFragmentLengthsChanged = { publicVm.setFragmentLengths(it) },
-                onFragmentDelaysChanged = { publicVm.setFragmentDelays(it) },
-                onFragmentMaxSplitChanged = { publicVm.setFragmentMaxSplit(it) },
                 onFragmentPing = { publicVm.pingFragmentConfig() },
                 onFragmentAddProfile = { publicVm.addFragmentProfile(it) },
                 onFragmentSelectProfile = { publicVm.selectFragmentProfile(it) },
@@ -441,7 +454,7 @@ class MainActivity : ComponentActivity() {
                     publicVm.setRunMode("proxy")
                 },
                 onPublicStop = { publicVm.disconnect() },
-                onRavanStart = { page -> requestVpn(PendingVpnMode.RAVAN, page) },
+                onRavanStart = { page, options -> pendingDns = options; requestVpn(PendingVpnMode.RAVAN, page) },
                 onRavanStop = { startService(Intent(this, RavanVpnService::class.java).setAction(RavanVpnService.ACTION_STOP)) },
                 onDesyncStart = { raw, profile, custom ->
                     getSharedPreferences("desync_preferences", MODE_PRIVATE).edit()

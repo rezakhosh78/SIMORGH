@@ -2,6 +2,8 @@
 
 package com.rkh.vpn.ui
 
+import com.rkh.vpn.core.SniDialMode
+
 import android.content.Intent
 import android.graphics.ImageDecoder
 import android.os.Build
@@ -9,7 +11,48 @@ import android.widget.ImageView
 import android.graphics.drawable.AnimatedImageDrawable
 import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Dns
+import androidx.compose.material.icons.rounded.Hub
+import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Route
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material.icons.rounded.Terminal
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
@@ -212,11 +255,8 @@ fun SimorghPublicHome(
     onSimpleCustomConnectConfig: (Int) -> Unit,
     onFragmentConnect: () -> Unit,
     onFragmentConfigChanged: (String) -> Unit,
+    onSniDialModeChanged: (String) -> Unit,
     onFragmentAddressChanged: (String) -> Unit,
-    onFragmentPacketsChanged: (String) -> Unit,
-    onFragmentLengthsChanged: (String) -> Unit,
-    onFragmentDelaysChanged: (String) -> Unit,
-    onFragmentMaxSplitChanged: (String) -> Unit,
     onFragmentPing: () -> Unit,
     onFragmentAddProfile: (String) -> Unit,
     onFragmentSelectProfile: (String) -> Unit,
@@ -250,7 +290,7 @@ fun SimorghPublicHome(
     onTunnelAppModeChanged: (String, String) -> Unit,
     onTunnelAppToggled: (String, String, String) -> Unit,
     onTunnelAppsCleared: (String, String) -> Unit,
-    onRavanStart: (String) -> Unit = {},
+    onRavanStart: (String, String) -> Unit = { _, _ -> },
     onRavanStop: () -> Unit = {},
     onDesyncStart: (String, String, String) -> Unit = { _, _, _ -> },
     onDesyncStop: () -> Unit = {},
@@ -334,13 +374,13 @@ fun SimorghPublicHome(
         }
     }
     val uiPrefs = remember(context) { context.applicationContext.getSharedPreferences("simorgh_public_state", android.content.Context.MODE_PRIVATE or android.content.Context.MODE_MULTI_PROCESS) }
-    val validMainPages = remember { setOf("home", "advance", "simple", "serverless", "fragment", "nipo", "stormdns", "desync") }
+    val validMainPages = remember { setOf("home", "advance", "simple", "serverless", "fragment", "nipo", "stormdns", "desync", "dnstt", "soardns") }
     val pageHistory = remember { mutableStateListOf<String>() }
     val storedPage = uiPrefs.getString("lastMainPage", "home").orEmpty()
     var mainPage by remember {
         mutableStateOf(
             when {
-                storedPage in setOf("advance", "simple", "fragment", "nipo", "stormdns", "ravan") -> "home"
+                storedPage in setOf("advance", "simple", "fragment", "nipo", "stormdns", "ravan", "dnstt", "soardns") -> "home"
                 storedPage in validMainPages -> storedPage
                 else -> "home"
             }
@@ -388,7 +428,7 @@ fun SimorghPublicHome(
     }
     val tunnelSectionTitle = when (tunnelSection) {
         "msp" -> "MSP"
-        "fragment" -> "Fragment"
+        "fragment" -> "SNI Spoofing"
         "nipo" -> "NipoVPN"
         "stormdns" -> "MasterDNS"
         "desync" -> "Desync"
@@ -397,21 +437,32 @@ fun SimorghPublicHome(
     }
     val sectionAccent = sectionAccentForPage(mainPage)
     Box(modifier = modifier.fillMaxSize()) {
-        AnimatedSimorghBackground(darkTheme = true, modifier = Modifier.fillMaxSize())
+        AnimatedSimorghBackground(darkTheme = AuroraPalette.night.value, modifier = Modifier.fillMaxSize())
         CompositionLocalProvider(
             LocalSectionAccent provides sectionAccent,
-            LocalAppIsDarkTheme provides true,
-            LocalContentColor provides simorghPrimaryText(true)
+            LocalAppIsDarkTheme provides AuroraPalette.night.value,
+            LocalContentColor provides simorghPrimaryText(AuroraPalette.night.value)
         ) {
             Column(modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-                // Fixed header: never scrolls with the content.
+                // Fixed Aurora Glass header: never scrolls with the content.
                 PublicHeader(
                     state = state,
                     currentPage = mainPage,
                     showSettingsButton = mainPage == "home",
+                    onBack = goBack,
                     onOpenSettings = { showAppSettings = true },
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 8.dp)
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp)
                 )
+                AnimatedContent(
+                    targetState = mainPage,
+                    modifier = Modifier.fillMaxSize(),
+                    transitionSpec = {
+                        (fadeIn(tween(260, easing = FastOutSlowInEasing)) +
+                            slideInVertically(tween(280, easing = FastOutSlowInEasing)) { it / 20 })
+                            .togetherWith(fadeOut(tween(170)))
+                    },
+                    label = "simorghPageTransition"
+                ) { activePage ->
                 val contentListState = rememberLazyListState()
                 LazyColumn(
                     state = contentListState,
@@ -419,7 +470,7 @@ fun SimorghPublicHome(
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 34.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    when (mainPage) {
+                    when (activePage) {
                         "home" -> {
                             item { HomeLauncher(onOpen = setMainPageAndRemember) }
                         }
@@ -461,11 +512,8 @@ fun SimorghPublicHome(
                                     state = state,
                                     onConnect = onFragmentConnect,
                                     onConfigChanged = onFragmentConfigChanged,
+                                    onSniDialModeChanged = onSniDialModeChanged,
                                     onAddressChanged = onFragmentAddressChanged,
-                                    onPacketsChanged = onFragmentPacketsChanged,
-                                    onLengthsChanged = onFragmentLengthsChanged,
-                                    onDelaysChanged = onFragmentDelaysChanged,
-                                    onMaxSplitChanged = onFragmentMaxSplitChanged,
                                     onPing = onFragmentPing,
                                     onAddProfile = onFragmentAddProfile,
                                     onSelectProfile = onFragmentSelectProfile,
@@ -511,6 +559,10 @@ fun SimorghPublicHome(
                                 onRefreshLogs = onStormDnsRefreshLogs,
                                 onClearLogs = onStormDnsClearLogs
                             ) }
+                            item { TelegramFooter() }
+                        }
+                        "dnstt", "soardns" -> {
+                            item { DnsTunnelTransportCard(activePage, onRavanStart, onRavanStop) }
                             item { TelegramFooter() }
                         }
                         "desync" -> {
@@ -568,8 +620,10 @@ fun SimorghPublicHome(
                                 fontFamily = UiRegularFontFamily,
                                 textAlign = TextAlign.Center
                             )
+                            if (activePage == "home") TelegramFooter()
                         }
                     }
+                }
                 }
             }
         }
@@ -663,7 +717,7 @@ private fun HomeModeSwitch(selected: String, onSelected: (String) -> Unit, modif
     ) {
         ModePill("MSP", selected == "advance", Modifier.width(74.dp)) { onSelected("advance") }
         ModePill("Free V2Ray", selected == "simple", Modifier.width(112.dp)) { onSelected("simple") }
-        ModePill("Fragment", selected == "fragment", Modifier.width(98.dp)) { onSelected("fragment") }
+        ModePill("SNI Spoofing", selected == "fragment", Modifier.width(98.dp)) { onSelected("fragment") }
         ModePill("NipoVPN", selected == "nipo", Modifier.width(96.dp)) { onSelected("nipo") }
         ModePill("MasterDNS", selected == "stormdns", Modifier.width(104.dp)) { onSelected("stormdns") }
     }
@@ -692,11 +746,8 @@ private fun FragmentXrayCard(
     state: SimorghPublicState,
     onConnect: () -> Unit,
     onConfigChanged: (String) -> Unit,
+    onSniDialModeChanged: (String) -> Unit,
     onAddressChanged: (String) -> Unit,
-    onPacketsChanged: (String) -> Unit,
-    onLengthsChanged: (String) -> Unit,
-    onDelaysChanged: (String) -> Unit,
-    onMaxSplitChanged: (String) -> Unit,
     onPing: () -> Unit,
     onAddProfile: (String) -> Unit,
     onSelectProfile: (String) -> Unit,
@@ -705,60 +756,110 @@ private fun FragmentXrayCard(
     onDeleteProfile: (String) -> Unit
 ) {
     val active = state.fragmentConnected || state.fragmentConnecting
+    var showFragmentSettings by remember { mutableStateOf(false) }
     var showFragmentProfiles by remember { mutableStateOf(false) }
     val accent = LocalSectionAccent.current
     GlassCard {
         Column(Modifier.fillMaxWidth()) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                LiquidBubbleText("Fragment", big = true)
-                Text(
-                    "VPN MODE",
-                    color = Color.White.copy(alpha = .84f),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold, fontFamily = UiBoldFontFamily,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(simorghInsetSurface(LocalAppIsDarkTheme.current))
-                        .border(1.dp, simorghOutline(LocalAppIsDarkTheme.current), RoundedCornerShape(999.dp))
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                AuroraCategoryHeader(
+                    icon = Icons.Rounded.Layers,
+                    title = "SNI Spoofing",
+                    subtitle = "Decoy222 · Auto",
+                    accent = accent,
+                    modifier = Modifier.weight(1f)
+                )
+                AuroraStatusBadge(
+                    text = "VPN MODE",
+                    accent = if (state.fragmentConnected) AuroraPalette.StatusConnected else accent,
+                    icon = Icons.Rounded.Shield
                 )
             }
-            Spacer(Modifier.height(6.dp))
-            LiquidBubbleText("Cloudflare Dirty IP Recovery", big = false, fontFamily = UiRegularFontFamily, fontWeight = FontWeight.Normal)
         }
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(6.dp))
         SpeedMiniBubble(state)
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(6.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             InfoText("Ping", if (state.fragmentPingMs >= 0L) "${state.fragmentPingMs}ms" else "—", Modifier.weight(1f))
             InfoText("Address", state.fragmentEffectiveAddress.ifBlank { "—" }, Modifier.weight(1f))
         }
         FragmentConnectOrb(state = state, color = accent, onConnect = onConnect)
-        Button(
-            onClick = { showFragmentProfiles = !showFragmentProfiles },
-            shape = RoundedCornerShape(999.dp),
-            modifier = Modifier.fillMaxWidth(),
-            colors = simorghAdaptiveButtonColors(),
-            border = BorderStroke(1.dp, simorghOutline(LocalAppIsDarkTheme.current))
-        ) {
-            Text("Profiles", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Normal, fontFamily = UiRegularFontFamily)
-        }
-        if (showFragmentProfiles) {
+        AuroraGlassSectionToggle(
+            label = "Profiles",
+            expanded = showFragmentProfiles,
+            icon = Icons.Rounded.Tune,
+            accent = accent,
+            onClick = { showFragmentProfiles = !showFragmentProfiles }
+        )
+        AuroraExpandableSection(visible = showFragmentProfiles) {
             FragmentProfilesCard(
                 state = state,
                 onConfigChanged = onConfigChanged,
                 onAddressChanged = onAddressChanged,
-                onPacketsChanged = onPacketsChanged,
-                onLengthsChanged = onLengthsChanged,
-                onDelaysChanged = onDelaysChanged,
-                onMaxSplitChanged = onMaxSplitChanged,
-                onPing = onPing,
                 onAddProfile = onAddProfile,
                 onSelectProfile = onSelectProfile,
                 onPingProfile = onPingProfile,
                 onRenameProfile = onRenameProfile,
                 onDeleteProfile = onDeleteProfile
             )
+        }
+        AuroraGlassSectionToggle("Settings", showFragmentSettings, Icons.Rounded.Tune, accent = accent) {
+            showFragmentSettings = !showFragmentSettings
+        }
+        AuroraExpandableSection(visible = showFragmentSettings) {
+            AuroraGlassInset(accent = accent) {
+                val raw = state.sniDialMode
+                val parsed = SniDialMode.parse(raw)
+                val issue = SniDialMode.check(raw)
+                Text("Profile · ${state.fragmentSelectedProfile.ifBlank { "Default" }}", color = accent)
+                if (parsed != null) {
+                    OutlinedTextField(
+                        value = parsed.domain,
+                        onValueChange = { onSniDialModeChanged(parsed.copy(domain = it.trim()).value) },
+                        label = { Text(if (parsed.hex) "Hex payload" else "SNI domain") },
+                        singleLine = true, colors = auroraTextFieldColors(accent),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ModePill("Auto TTL", parsed.ttl == "auto", Modifier.weight(1f)) {
+                            onSniDialModeChanged(parsed.copy(ttl = "auto").value)
+                        }
+                        ModePill("Manual TTL", parsed.manual, Modifier.weight(1f)) {
+                            if (!parsed.manual) onSniDialModeChanged(parsed.copy(ttl = "").value)
+                        }
+                    }
+                    if (parsed.manual) {
+                        OutlinedTextField(
+                            value = parsed.ttl,
+                            onValueChange = { input ->
+                                if (input.length <= 3 && input.all { it.isDigit() }) {
+                                    val digits = input.map { it.digitToInt() }.joinToString("")
+                                    onSniDialModeChanged(parsed.copy(ttl = digits).value)
+                                }
+                            },
+                            label = { Text("TTL · 1–255") },
+                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                                keyboardType = androidx.compose.ui.text.input.KeyboardType.Number
+                            ),
+                            singleLine = true, colors = auroraTextFieldColors(accent),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+                OutlinedTextField(
+                    value = raw, onValueChange = { onSniDialModeChanged(it.trim()) },
+                    label = { Text("dialMode") },
+                    isError = issue != null, singleLine = true,
+                    colors = auroraTextFieldColors(accent), modifier = Modifier.fillMaxWidth()
+                )
+                Text(issue ?: "Saved for this profile · Applies on next connection",
+                    color = if (issue == null) AuroraPalette.TextSecondary else MaterialTheme.colorScheme.error,
+                    fontSize = 12.sp)
+                AuroraGlassButton("Reset to default", onClick = { onSniDialModeChanged(SniDialMode.DEFAULT) },
+                    accent = accent, modifier = Modifier.fillMaxWidth())
+                AuroraGlassButton("Test SNI connection", onClick = onPing, enabled = issue == null,
+                    accent = accent, modifier = Modifier.fillMaxWidth())
+            }
         }
     }
 }
@@ -768,11 +869,6 @@ private fun FragmentProfilesCard(
     state: SimorghPublicState,
     onConfigChanged: (String) -> Unit,
     onAddressChanged: (String) -> Unit,
-    onPacketsChanged: (String) -> Unit,
-    onLengthsChanged: (String) -> Unit,
-    onDelaysChanged: (String) -> Unit,
-    onMaxSplitChanged: (String) -> Unit,
-    onPing: () -> Unit,
     onAddProfile: (String) -> Unit,
     onSelectProfile: (String) -> Unit,
     onPingProfile: (String) -> Unit,
@@ -781,7 +877,6 @@ private fun FragmentProfilesCard(
 ) {
     var newProfileName by remember { mutableStateOf("") }
     var showEditor by remember { mutableStateOf(state.fragmentConfigInput.isBlank()) }
-    var remarkText by remember(state.fragmentSelectedProfile) { mutableStateOf(state.fragmentSelectedProfile.ifBlank { "Default" }) }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -815,6 +910,12 @@ private fun FragmentProfilesCard(
                 colors = simorghAdaptiveButtonColors(),
                 border = BorderStroke(1.dp, simorghOutline(LocalAppIsDarkTheme.current))
             ) { Text("Add", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Normal, fontFamily = UiRegularFontFamily) }
+        }
+        if (newProfileName.isNotBlank() && !newProfileName.trim().equals(state.fragmentSelectedProfile, true)) {
+            androidx.compose.material3.TextButton(onClick = {
+                onRenameProfile(state.fragmentSelectedProfile, newProfileName.trim())
+                newProfileName = ""
+            }) { Text("Rename selected profile") }
         }
         val profiles = state.fragmentProfiles.ifEmpty { listOf("Default") }
         LazyColumn(modifier = Modifier.fillMaxWidth().height(145.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -874,21 +975,6 @@ private fun FragmentProfilesCard(
         LiquidBubbleParagraph(state.fragmentStatus, modifier = Modifier.fillMaxWidth(), centered = false, maxLines = 2)
         if (showEditor) {
             OutlinedTextField(
-                value = remarkText,
-                onValueChange = { value ->
-                    val next = value.take(42)
-                    remarkText = next
-                    if (next.trim().isNotBlank() && next.trim() != state.fragmentSelectedProfile) {
-                        onRenameProfile(state.fragmentSelectedProfile, next)
-                    }
-                },
-                label = { Text("Remark") },
-                placeholder = { Text("Profile name") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-                textStyle = TextStyle(fontSize = 12.sp, fontFamily = UiRegularFontFamily)
-            )
-            OutlinedTextField(
                 value = state.fragmentAddress,
                 onValueChange = onAddressChanged,
                 label = { Text("Address") },
@@ -900,52 +986,14 @@ private fun FragmentProfilesCard(
             OutlinedTextField(
                 value = state.fragmentConfigInput,
                 onValueChange = onConfigChanged,
-                label = { Text("VLESS / Trojan config") },
+                label = { Text("VLESS / Trojan / Xray JSON") },
                 placeholder = { Text("vless://...  or  trojan://...") },
                 minLines = 3,
                 maxLines = 6,
                 modifier = Modifier.fillMaxWidth(),
                 textStyle = TextStyle(fontSize = 12.sp, fontFamily = UiRegularFontFamily)
             )
-            LiquidBubbleText("Fragment Setting", big = false, fontFamily = UiRegularFontFamily, fontWeight = FontWeight.Normal)
-            OutlinedTextField(
-                value = state.fragmentPackets,
-                onValueChange = onPacketsChanged,
-                label = { Text("packets") },
-                placeholder = { Text("tlshello") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-                textStyle = TextStyle(fontSize = 12.sp, fontFamily = UiRegularFontFamily)
-            )
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = state.fragmentLengths,
-                    onValueChange = onLengthsChanged,
-                    label = { Text("lengths") },
-                    placeholder = { Text("3-5,6-8,10-20") },
-                    singleLine = true,
-                    modifier = Modifier.weight(1f),
-                    textStyle = TextStyle(fontSize = 12.sp, fontFamily = UiRegularFontFamily)
-                )
-                OutlinedTextField(
-                    value = state.fragmentDelays,
-                    onValueChange = onDelaysChanged,
-                    label = { Text("delays") },
-                    placeholder = { Text("1-2,5-6,10-20") },
-                    singleLine = true,
-                    modifier = Modifier.weight(1f),
-                    textStyle = TextStyle(fontSize = 12.sp, fontFamily = UiRegularFontFamily)
-                )
-            }
-            OutlinedTextField(
-                value = state.fragmentMaxSplit,
-                onValueChange = onMaxSplitChanged,
-                label = { Text("maxSplit") },
-                placeholder = { Text("64") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-                textStyle = TextStyle(fontSize = 12.sp, fontFamily = UiRegularFontFamily)
-            )
+
         }
     }
 }
@@ -953,96 +1001,17 @@ private fun FragmentProfilesCard(
 
 @Composable
 private fun FragmentConnectOrb(state: SimorghPublicState, color: Color, onConnect: () -> Unit) {
-    val active = state.fragmentConnected || state.fragmentConnecting
-    val transition = rememberInfiniteTransition(label = "fragmentConnectAnimation")
-    val pulse by transition.animateFloat(
-        initialValue = 0.82f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(1000), RepeatMode.Reverse),
-        label = "fragmentConnectPulseValue"
+    AuroraConnectOrb(
+        active = state.fragmentConnected || state.fragmentConnecting,
+        connected = state.fragmentConnected,
+        label = when {
+            state.fragmentConnected -> "DISCONNECT"
+            state.fragmentConnecting -> "CONNECTING"
+            else -> "CONNECT"
+        },
+        accent = color,
+        onClick = onConnect
     )
-    val spin by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(1350), RepeatMode.Restart),
-        label = "fragmentConnectSpinRing"
-    )
-    Box(Modifier.fillMaxWidth().height(150.dp), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(132.dp)) {
-            drawCircle(color = Color.White.copy(alpha = 0.08f), radius = size.minDimension / 2.18f, style = Stroke(width = 2.dp.toPx()))
-            rotate(spin) {
-                drawArc(
-                    color = color.copy(alpha = 0.92f),
-                    startAngle = -90f,
-                    sweepAngle = 108f,
-                    useCenter = false,
-                    topLeft = Offset(7.dp.toPx(), 7.dp.toPx()),
-                    size = Size(size.width - 14.dp.toPx(), size.height - 14.dp.toPx()),
-                    style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round)
-                )
-                drawArc(
-                    color = Color.White.copy(alpha = 0.46f * pulse),
-                    startAngle = 45f,
-                    sweepAngle = 42f,
-                    useCenter = false,
-                    topLeft = Offset(13.dp.toPx(), 13.dp.toPx()),
-                    size = Size(size.width - 26.dp.toPx(), size.height - 26.dp.toPx()),
-                    style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
-                )
-            }
-        }
-        Box(
-            modifier = Modifier
-                .size(if (active) 112.dp else 122.dp)
-                .shadow(12.dp, CircleShape, ambientColor = color.copy(alpha = .28f), spotColor = color.copy(alpha = .42f))
-                .clip(CircleShape)
-                .background(
-                    Brush.radialGradient(
-                        listOf(
-                            Color.White.copy(alpha = .30f),
-                            color.copy(alpha = if (active) .64f else .58f),
-                            Color.White.copy(alpha = .060f),
-                            color.copy(alpha = .36f)
-                        )
-                    )
-                )
-                .border(
-                    1.4.dp,
-                    Brush.linearGradient(listOf(Color.White.copy(alpha = .62f), color.copy(alpha = .70f), Color.White.copy(alpha = .22f))),
-                    CircleShape
-                )
-                .clickable(enabled = true) { runCatching { onConnect() } },
-            contentAlignment = Alignment.Center
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(if (active) 88.dp else 96.dp)
-                    .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = .075f))
-                    .border(1.dp, Color.White.copy(alpha = .20f), CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                CompositionLocalProvider(LocalContentColor provides Color.White) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                        Text(if (active) "■" else "▶", color = Color.White, fontSize = if (active) 34.sp else 40.sp, fontWeight = FontWeight.ExtraBold, fontFamily = UiBoldFontFamily)
-                        Spacer(Modifier.height(5.dp))
-                        Text(
-                            when {
-                                state.fragmentConnected -> "DISCONNECT"
-                                state.fragmentConnecting -> "CONNECTING"
-                                else -> "CONNECT"
-                            },
-                            color = Color.White,
-                            fontWeight = FontWeight.ExtraBold, fontFamily = UiBoldFontFamily,
-                            fontSize = 9.sp,
-                            letterSpacing = .30.sp,
-                            maxLines = 1
-                        )
-                    }
-                }
-            }
-        }
-    }
 }
 
 
@@ -1068,25 +1037,23 @@ private fun SimpleXrayCard(
     onCustomConnectConfig: (Int) -> Unit
 ) {
     val isServerless = title == "ServerLess"
-    val accent = if (isServerless) Color(0xFF0E7490) else LocalSectionAccent.current
+    val accent = if (isServerless) AuroraPalette.AuroraAqua else LocalSectionAccent.current
     val serverlessHasSelection = state.simpleConfigItems.any { it.selected }
     var showConfigs by remember(isServerless) { mutableStateOf(isServerless) }
     var showSubConfig by remember { mutableStateOf(false) }
     GlassCard {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            LiquidBubbleText(title, big = true)
-            Text(
-                "VPN MODE",
-                color = Color.White.copy(alpha = .78f),
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold, fontFamily = UiBoldFontFamily,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(simorghInsetSurface(LocalAppIsDarkTheme.current))
-                    .border(1.dp, simorghOutline(LocalAppIsDarkTheme.current), RoundedCornerShape(999.dp))
-                    .padding(horizontal = 10.dp, vertical = 6.dp)
+            AuroraCategoryHeader(
+                icon = if (isServerless) Icons.Rounded.Layers else Icons.Rounded.Public,
+                title = title,
+                subtitle = if (isServerless) "Built-in Configless Profiles" else "Auto-Updated V2Ray Nodes",
+                accent = accent,
+                modifier = Modifier.weight(1f)
+            )
+            AuroraStatusBadge(
+                text = "VPN MODE",
+                accent = if (state.simpleConnected) AuroraPalette.StatusConnected else accent,
+                icon = Icons.Rounded.Shield
             )
         }
         SpeedMiniBubble(state)
@@ -1112,7 +1079,7 @@ private fun SimpleXrayCard(
                 )
             }
         }
-        if (showConfigs) {
+        AuroraExpandableSection(visible = showConfigs) {
             SimpleConfigListPanel(
                 state = state,
                 onPingAll = onPingAll,
@@ -1132,44 +1099,45 @@ private fun SimpleXrayCard(
             selectionNeeded = isServerless && !serverlessHasSelection && !state.simpleConnected && !state.simpleConnecting
         )
         if (isServerless) {
-            Button(
-                onClick = onUpdate,
+            AuroraGlassButton(
+                text = "Update Subscription",
+                icon = Icons.Rounded.Sync,
                 enabled = !state.simpleConnecting,
-                shape = RoundedCornerShape(999.dp),
+                style = AuroraButtonStyle.Primary,
+                accent = accent,
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF155E75),
-                    contentColor = Color.White,
-                    disabledContainerColor = simorghControlSurface(LocalAppIsDarkTheme.current),
-                    disabledContentColor = simorghSecondaryText(LocalAppIsDarkTheme.current)
-                ),
-                border = BorderStroke(1.dp, accent.copy(alpha = .35f))
-            ) {
-                Text("Update Subscription", color = Color.White, fontWeight = FontWeight.SemiBold, fontFamily = UiBoldFontFamily)
-            }
+                onClick = onUpdate
+            )
         }
         if (!isServerless) {
-            Button(
-                onClick = onUpdate,
-                enabled = !state.simpleConnecting,
-                shape = RoundedCornerShape(999.dp),
-                modifier = Modifier.fillMaxWidth(),
-                colors = simorghAdaptiveButtonColors(),
-                border = BorderStroke(1.dp, simorghOutline(LocalAppIsDarkTheme.current))
-            ) {
-                Text("Update", color = Color.White, fontWeight = FontWeight.Normal, fontFamily = UiRegularFontFamily)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AuroraGlassButton(
+                    text = "Update Nodes",
+                    icon = Icons.Rounded.Sync,
+                    enabled = !state.simpleConnecting,
+                    style = AuroraButtonStyle.Primary,
+                    accent = accent,
+                    modifier = Modifier.weight(1f),
+                    onClick = onUpdate
+                )
+                AuroraGlassButton(
+                    text = "Clear Data",
+                    icon = Icons.Rounded.DeleteOutline,
+                    enabled = !state.simpleConnecting,
+                    style = AuroraButtonStyle.Danger,
+                    accent = accent,
+                    modifier = Modifier.weight(1f),
+                    onClick = onClearCache
+                )
             }
-            Button(
-                onClick = { showSubConfig = !showSubConfig },
-                enabled = !state.simpleConnecting,
-                shape = RoundedCornerShape(999.dp),
-                modifier = Modifier.fillMaxWidth(),
-                colors = simorghAdaptiveButtonColors(),
-                border = BorderStroke(1.dp, simorghOutline(LocalAppIsDarkTheme.current))
-            ) {
-                Text("Sub/Config", color = Color.White, fontWeight = FontWeight.Normal, fontFamily = UiRegularFontFamily)
-            }
-            if (showSubConfig) {
+            AuroraGlassSectionToggle(
+                label = if (showSubConfig) "Hide Custom Sub / Config" else "Custom Sub / Config",
+                expanded = showSubConfig,
+                icon = Icons.Rounded.Tune,
+                accent = accent,
+                onClick = { if (!state.simpleConnecting) showSubConfig = !showSubConfig }
+            )
+            AuroraExpandableSection(visible = showSubConfig) {
                 SimpleSubConfigPanel(
                     state = state,
                     onAddProfile = onCustomAddProfile,
@@ -1182,16 +1150,6 @@ private fun SimpleXrayCard(
                     onPingConfig = onCustomPingConfig,
                     onConnectConfig = onCustomConnectConfig
                 )
-            }
-            Button(
-                onClick = onClearCache,
-                enabled = !state.simpleConnecting,
-                shape = RoundedCornerShape(999.dp),
-                modifier = Modifier.fillMaxWidth(),
-                colors = simorghAdaptiveButtonColors(),
-                border = BorderStroke(1.dp, simorghOutline(LocalAppIsDarkTheme.current))
-            ) {
-                Text("Clear Data", color = Color.White, fontWeight = FontWeight.Normal, fontFamily = UiRegularFontFamily, fontSize = 12.sp)
             }
         }
         val simpleVisibleStatus = if (isServerless) state.simpleStatus else simpleConfigScanOnlyStatusText(state).replace("Simple", "Free V2Ray")
@@ -1528,34 +1486,34 @@ private fun ModeDebugLogCard(title: String, keywords: List<String>) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text(title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, fontFamily = UiBoldFontFamily)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Button(
-                    onClick = { refreshLogs() },
-                    shape = RoundedCornerShape(999.dp),
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
-                    colors = simorghAdaptiveButtonColors(),
-                    border = BorderStroke(1.dp, simorghOutline(LocalAppIsDarkTheme.current))
-                ) { Text("Refresh", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = UiBoldFontFamily) }
-                Button(
+                AuroraGlassButton(
+                    text = "Refresh",
+                    icon = Icons.Rounded.Refresh,
+                    style = AuroraButtonStyle.Glass,
+                    height = 34.dp,
+                    onClick = { refreshLogs() }
+                )
+                AuroraGlassButton(
+                    text = "Clear",
+                    icon = Icons.Rounded.DeleteOutline,
+                    style = AuroraButtonStyle.Danger,
+                    height = 34.dp,
                     onClick = {
                         RKhVpnLogStore.clear(context)
                         logText = ""
-                    },
-                    shape = RoundedCornerShape(999.dp),
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444).copy(alpha = .45f)),
-                    border = BorderStroke(1.dp, simorghOutline(LocalAppIsDarkTheme.current))
-                ) { Text("Clear", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = UiBoldFontFamily) }
-                Button(
+                    }
+                )
+                AuroraGlassButton(
+                    text = "Copy",
+                    icon = Icons.Rounded.ContentCopy,
+                    style = AuroraButtonStyle.Primary,
+                    height = 34.dp,
                     onClick = {
                         val fresh = modeRelevantLogs(RKhVpnLogStore.readText(context), keywords)
                         logText = fresh
                         clipboard.setText(AnnotatedString(fresh.ifBlank { "No $title entries yet." }))
-                    },
-                    shape = RoundedCornerShape(999.dp),
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = LocalSectionAccent.current.copy(alpha = .55f)),
-                    border = BorderStroke(1.dp, simorghOutline(LocalAppIsDarkTheme.current))
-                ) { Text("Copy", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = UiBoldFontFamily) }
+                    }
+                )
             }
         }
         SelectionContainer {
@@ -1700,18 +1658,17 @@ private fun StormDnsCard(
     GlassCard {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                LiquidBubbleText("MasterDNS", big = true)
-                Text(
-                    if (state.stormDnsRunMode == "vpn") "VPN MODE" else "PROXY MODE",
-                    color = Color.White.copy(alpha = .78f),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold, fontFamily = UiBoldFontFamily,
-                    maxLines = 1,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(simorghInsetSurface(LocalAppIsDarkTheme.current))
-                        .border(1.dp, simorghOutline(LocalAppIsDarkTheme.current), RoundedCornerShape(999.dp))
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                AuroraCategoryHeader(
+                    icon = Icons.Rounded.Dns,
+                    title = "MasterDNS",
+                    subtitle = "Encrypted DNS Tunnel Engine",
+                    accent = accent,
+                    modifier = Modifier.weight(1f)
+                )
+                AuroraStatusBadge(
+                    text = if (state.stormDnsRunMode == "vpn") "VPN MODE" else "PROXY MODE",
+                    accent = if (state.stormDnsConnected) AuroraPalette.StatusConnected else accent,
+                    icon = if (state.stormDnsRunMode == "vpn") Icons.Rounded.Shield else Icons.Rounded.Route
                 )
             }
             SpeedMiniBubble(state)
@@ -2197,14 +2154,11 @@ private fun StormDnsTomlFieldEditor(
 
 @Composable
 private fun StormDnsPanel(content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .background(simorghInsetSurface(LocalAppIsDarkTheme.current))
-            .border(1.dp, simorghOutline(LocalAppIsDarkTheme.current), RoundedCornerShape(24.dp))
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+    AuroraGlassInset(
+        cornerRadius = 22.dp,
+        accent = LocalSectionAccent.current,
+        contentPadding = PaddingValues(12.dp),
+        verticalSpacing = 8.dp,
         content = content
     )
 }
@@ -2257,81 +2211,47 @@ private fun StormDnsListRow(text: String, selected: Boolean, locked: Boolean, on
 
 @Composable
 private fun StormDnsConnectOrb(state: SimorghPublicState, color: Color, onConnect: () -> Unit) {
-    val active = state.stormDnsConnected || state.stormDnsConnecting
-    val transition = rememberInfiniteTransition(label = "stormDnsConnectAnimation")
-    val pulse by transition.animateFloat(
-        initialValue = 0.82f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(1000), RepeatMode.Reverse),
-        label = "stormDnsConnectPulseValue"
+    AuroraConnectOrb(
+        active = state.stormDnsConnected || state.stormDnsConnecting,
+        connected = state.stormDnsConnected,
+        label = when {
+            state.stormDnsConnected -> "DISCONNECT"
+            state.stormDnsConnecting -> "CONNECTING"
+            else -> "CONNECT"
+        },
+        accent = color,
+        onClick = onConnect
     )
-    val spin by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(1350), RepeatMode.Restart),
-        label = "stormDnsConnectSpinRing"
-    )
-    Box(Modifier.fillMaxWidth().height(150.dp), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(132.dp)) {
-            drawCircle(color = Color.White.copy(alpha = 0.08f), radius = size.minDimension / 2.18f, style = Stroke(width = 2.dp.toPx()))
-            rotate(spin) {
-                drawArc(color = color.copy(alpha = 0.92f), startAngle = -90f, sweepAngle = 108f, useCenter = false, topLeft = Offset(7.dp.toPx(), 7.dp.toPx()), size = Size(size.width - 14.dp.toPx(), size.height - 14.dp.toPx()), style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round))
-                drawArc(color = Color.White.copy(alpha = 0.46f * pulse), startAngle = 45f, sweepAngle = 42f, useCenter = false, topLeft = Offset(13.dp.toPx(), 13.dp.toPx()), size = Size(size.width - 26.dp.toPx(), size.height - 26.dp.toPx()), style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
-            }
-        }
-        Box(
-            modifier = Modifier
-                .size(if (active) 112.dp else 122.dp)
-                .shadow(12.dp, CircleShape, ambientColor = color.copy(alpha = .28f), spotColor = color.copy(alpha = .42f))
-                .clip(CircleShape)
-                .background(Brush.radialGradient(listOf(Color.White.copy(alpha = .30f), color.copy(alpha = if (active) .64f else .58f), Color.White.copy(alpha = .060f), color.copy(alpha = .36f))))
-                .border(1.4.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = .62f), color.copy(alpha = .70f), Color.White.copy(alpha = .22f))), CircleShape)
-                .clickable { onConnect() },
-            contentAlignment = Alignment.Center
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(if (active) 88.dp else 96.dp)
-                    .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = .075f))
-                    .border(1.dp, Color.White.copy(alpha = .20f), CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                CompositionLocalProvider(LocalContentColor provides Color.White) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                        Text(if (active) "■" else "▶", color = Color.White, fontSize = if (active) 34.sp else 40.sp, fontWeight = FontWeight.ExtraBold, fontFamily = UiBoldFontFamily)
-                        Spacer(Modifier.height(5.dp))
-                        Text(
-                            when {
-                                state.stormDnsConnected -> "DISCONNECT"
-                                state.stormDnsConnecting -> "CONNECTING"
-                                else -> "CONNECT"
-                            },
-                            color = Color.White,
-                            fontWeight = FontWeight.ExtraBold, fontFamily = UiBoldFontFamily,
-                            fontSize = 9.sp,
-                            letterSpacing = .30.sp,
-                            maxLines = 1
-                        )
-                    }
-                }
-            }
-        }
-    }
 }
 
 @Composable
 private fun StormDnsModePill(text: String, active: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val accent = LocalSectionAccent.current
+    val scale by animateFloatAsState(
+        targetValue = if (active) 1f else 0.97f,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "stormDnsPillScale"
+    )
+    val shape = RoundedCornerShape(18.dp)
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(999.dp))
-            .background(if (active) simorghSelectedSurface(LocalAppIsDarkTheme.current) else simorghControlSurface(LocalAppIsDarkTheme.current))
-            .border(1.dp, if (active) LocalSectionAccent.current.copy(alpha = .56f) else simorghOutline(LocalAppIsDarkTheme.current), RoundedCornerShape(999.dp))
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .clip(shape)
+            .background(if (active) accent.copy(alpha = 0.28f) else AuroraPalette.GlassControl)
+            .border(1.dp, if (active) accent.copy(alpha = 0.65f) else AuroraPalette.GlassBorderSoft, shape)
             .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 9.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(text, color = Color.White.copy(alpha = if (active) .96f else .68f), fontSize = 12.sp, fontWeight = if (active) FontWeight.ExtraBold else FontWeight.SemiBold)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Icon(
+                imageVector = if (text.equals("VPN", ignoreCase = true)) Icons.Rounded.Shield else Icons.Rounded.Route,
+                contentDescription = null,
+                tint = if (active) accent else AuroraPalette.TextSecondary,
+                modifier = Modifier.size(15.dp)
+            )
+            Text(text, color = if (active) AuroraPalette.TextPrimary else AuroraPalette.TextSecondary, fontSize = 12.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium)
+        }
     }
 }
 
@@ -2356,19 +2276,17 @@ private fun NipoVpnCard(
     GlassCard {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                LiquidBubbleText("NipoVPN", big = true)
-                Text(
-                    "VPN MODE",
-                    color = Color.White.copy(alpha = .72f),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold, fontFamily = UiBoldFontFamily,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(simorghInsetSurface(LocalAppIsDarkTheme.current))
-                        .border(1.dp, simorghOutline(LocalAppIsDarkTheme.current), RoundedCornerShape(999.dp))
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                AuroraCategoryHeader(
+                    icon = Icons.Rounded.Hub,
+                    title = "NipoVPN",
+                    subtitle = "Dedicated Tunnel Core",
+                    accent = accent,
+                    modifier = Modifier.weight(1f)
+                )
+                AuroraStatusBadge(
+                    text = "VPN MODE",
+                    accent = if (state.nipoConnected) AuroraPalette.StatusConnected else accent,
+                    icon = Icons.Rounded.Shield
                 )
             }
             SpeedMiniBubble(state)
@@ -2392,14 +2310,15 @@ private fun NipoVpnCard(
                 textStyle = TextStyle(color = MaterialTheme.colorScheme.onSurface, fontSize = 11.sp, fontFamily = FontFamily.Monospace),
                 maxLines = 3
             )
-            Button(
-                onClick = onAddProfile,
+            AuroraGlassButton(
+                text = "Add Profile",
+                icon = Icons.Rounded.Add,
                 enabled = !state.nipoConnecting && !state.nipoConnected && state.nipoImportText.isNotBlank(),
-                shape = RoundedCornerShape(999.dp),
+                style = AuroraButtonStyle.Primary,
+                accent = accent,
                 modifier = Modifier.fillMaxWidth(),
-                colors = simorghAdaptiveButtonColors(),
-                border = BorderStroke(1.dp, simorghOutline(LocalAppIsDarkTheme.current))
-            ) { Text("Add Profile", color = Color.White, fontWeight = FontWeight.Normal, fontFamily = UiRegularFontFamily, fontSize = 12.sp) }
+                onClick = onAddProfile
+            )
 
             NipoSectionToggle(
                 label = "Profiles",
@@ -2472,6 +2391,7 @@ private fun NipoVpnCard(
                             NipoToggle("Tunnel", state.nipoTunnelEnable, "tunnelEnable", onBooleanChanged, Modifier.weight(1f), state.nipoConnecting || state.nipoConnected)
                             NipoToggle("Reuse", state.nipoConnectionReuse, "connectionReuse", onBooleanChanged, Modifier.weight(1f), state.nipoConnecting || state.nipoConnected)
                         }
+                            NipoToggle("AES", state.nipoAesEnable, "aesEnable", onBooleanChanged, Modifier.fillMaxWidth(), state.nipoConnecting || state.nipoConnected)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             NipoToggle("TLS", state.nipoTlsEnable, "tlsEnable", onBooleanChanged, Modifier.weight(1f), state.nipoConnecting || state.nipoConnected)
                             NipoToggle("Verify", state.nipoTlsVerifyPeer, "tlsVerifyPeer", onBooleanChanged, Modifier.weight(1f), state.nipoConnecting || state.nipoConnected)
@@ -2508,22 +2428,24 @@ private fun NipoVpnCard(
             }
 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
-                    onClick = onTest,
+                AuroraGlassButton(
+                    text = "Ping",
+                    icon = Icons.Rounded.Speed,
                     enabled = !state.nipoConnecting,
-                    shape = RoundedCornerShape(999.dp),
+                    style = AuroraButtonStyle.Glass,
+                    accent = accent,
                     modifier = Modifier.weight(1f),
-                    colors = simorghAdaptiveButtonColors(),
-                    border = BorderStroke(1.dp, simorghOutline(LocalAppIsDarkTheme.current))
-                ) { Text("Ping", color = Color.White, fontWeight = FontWeight.Normal, fontFamily = UiRegularFontFamily) }
-                Button(
-                    onClick = onReset,
+                    onClick = onTest
+                )
+                AuroraGlassButton(
+                    text = "Reset",
+                    icon = Icons.Rounded.Refresh,
                     enabled = !state.nipoConnecting && !state.nipoConnected,
-                    shape = RoundedCornerShape(999.dp),
+                    style = AuroraButtonStyle.Danger,
+                    accent = accent,
                     modifier = Modifier.weight(1f),
-                    colors = simorghAdaptiveButtonColors(),
-                    border = BorderStroke(1.dp, simorghOutline(LocalAppIsDarkTheme.current))
-                ) { Text("Reset", color = Color.White, fontWeight = FontWeight.Normal, fontFamily = UiRegularFontFamily) }
+                    onClick = onReset
+                )
             }
             LiquidBubbleParagraph(nipoStatusText, modifier = Modifier.fillMaxWidth(), centered = false, maxLines = 3)
         }
@@ -2537,19 +2459,18 @@ private fun NipoSectionToggle(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    Button(
-        onClick = onClick,
-        shape = RoundedCornerShape(999.dp),
-        modifier = modifier,
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 9.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = if (selected) simorghSelectedSurface(LocalAppIsDarkTheme.current) else simorghControlSurface(LocalAppIsDarkTheme.current),
-            contentColor = simorghPrimaryText(LocalAppIsDarkTheme.current)
-        ),
-        border = BorderStroke(1.dp, if (selected) LocalSectionAccent.current.copy(alpha = .52f) else simorghOutline(LocalAppIsDarkTheme.current))
-    ) {
-        Text(label, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Normal, fontFamily = UiRegularFontFamily, maxLines = 1)
+    val icon = when {
+        label.contains("Log", ignoreCase = true) -> Icons.Rounded.Terminal
+        label.contains("Resolver", ignoreCase = true) || label.contains("DNS", ignoreCase = true) -> Icons.Rounded.Dns
+        else -> Icons.Rounded.Tune
     }
+    AuroraGlassSectionToggle(
+        label = label,
+        expanded = selected,
+        icon = icon,
+        modifier = modifier,
+        onClick = onClick
+    )
 }
 
 @Composable
@@ -2671,106 +2592,17 @@ private fun NipoToggle(
 
 @Composable
 private fun NipoConnectOrb(state: SimorghPublicState, color: Color, onConnect: () -> Unit) {
-    val active = state.nipoConnected || state.nipoConnecting
-    val transition = rememberInfiniteTransition(label = "nipoConnectAnimation")
-    val pulse by transition.animateFloat(
-        initialValue = 0.82f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(1000), RepeatMode.Reverse),
-        label = "nipoConnectPulseValue"
+    AuroraConnectOrb(
+        active = state.nipoConnected || state.nipoConnecting,
+        connected = state.nipoConnected,
+        label = when {
+            state.nipoConnected -> "DISCONNECT"
+            state.nipoConnecting -> "CONNECTING"
+            else -> "CONNECT"
+        },
+        accent = color,
+        onClick = onConnect
     )
-    val spin by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(1350), RepeatMode.Restart),
-        label = "nipoConnectSpinRing"
-    )
-    Box(Modifier.fillMaxWidth().height(150.dp), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(132.dp)) {
-            drawCircle(
-                color = Color.White.copy(alpha = 0.08f),
-                radius = size.minDimension / 2.18f,
-                style = Stroke(width = 2.dp.toPx())
-            )
-            rotate(spin) {
-                drawArc(
-                    color = color.copy(alpha = 0.92f),
-                    startAngle = -90f,
-                    sweepAngle = 108f,
-                    useCenter = false,
-                    topLeft = Offset(7.dp.toPx(), 7.dp.toPx()),
-                    size = Size(size.width - 14.dp.toPx(), size.height - 14.dp.toPx()),
-                    style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round)
-                )
-                drawArc(
-                    color = Color.White.copy(alpha = 0.46f * pulse),
-                    startAngle = 45f,
-                    sweepAngle = 42f,
-                    useCenter = false,
-                    topLeft = Offset(13.dp.toPx(), 13.dp.toPx()),
-                    size = Size(size.width - 26.dp.toPx(), size.height - 26.dp.toPx()),
-                    style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
-                )
-            }
-        }
-        Box(
-            modifier = Modifier
-                .size(if (active) 112.dp else 122.dp)
-                .shadow(12.dp, CircleShape, ambientColor = color.copy(alpha = .28f), spotColor = color.copy(alpha = .42f))
-                .clip(CircleShape)
-                .background(
-                    Brush.radialGradient(
-                        listOf(
-                            Color.White.copy(alpha = .30f),
-                            color.copy(alpha = if (active) .64f else .58f),
-                            Color.White.copy(alpha = .060f),
-                            color.copy(alpha = .36f)
-                        )
-                    )
-                )
-                .border(
-                    1.4.dp,
-                    Brush.linearGradient(
-                        listOf(
-                            Color.White.copy(alpha = .62f),
-                            color.copy(alpha = .70f),
-                            Color.White.copy(alpha = .22f)
-                        )
-                    ),
-                    CircleShape
-                )
-                .clickable { onConnect() },
-            contentAlignment = Alignment.Center
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(if (active) 88.dp else 96.dp)
-                    .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = .075f))
-                    .border(1.dp, Color.White.copy(alpha = .20f), CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                CompositionLocalProvider(LocalContentColor provides Color.White) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                        Text(if (active) "■" else "▶", color = Color.White, fontSize = if (active) 34.sp else 40.sp, fontWeight = FontWeight.ExtraBold, fontFamily = UiBoldFontFamily)
-                        Spacer(Modifier.height(5.dp))
-                        Text(
-                            when {
-                                state.nipoConnected -> "DISCONNECT"
-                                state.nipoConnecting -> "CONNECTING"
-                                else -> "CONNECT"
-                            },
-                            color = Color.White,
-                            fontWeight = FontWeight.ExtraBold, fontFamily = UiBoldFontFamily,
-                            fontSize = 9.sp,
-                            letterSpacing = .30.sp,
-                            maxLines = 1
-                        )
-                    }
-                }
-            }
-        }
-    }
 }
 
 @Composable
@@ -2781,108 +2613,19 @@ private fun SimpleXrayConnectOrb(
     enabled: Boolean = true,
     selectionNeeded: Boolean = false
 ) {
-    val active = state.simpleConnected || state.simpleConnecting
-    val transition = rememberInfiniteTransition(label = "simpleConnectAnimation")
-    val pulse by transition.animateFloat(
-        initialValue = 0.82f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(1000), RepeatMode.Reverse),
-        label = "simpleConnectPulseValue"
+    AuroraConnectOrb(
+        active = state.simpleConnected || state.simpleConnecting,
+        connected = state.simpleConnected,
+        label = when {
+            state.simpleConnected -> "DISCONNECT"
+            state.simpleConnecting -> "CONNECTING"
+            selectionNeeded -> "SELECT CONFIG"
+            else -> "CONNECT"
+        },
+        accent = color,
+        enabled = enabled,
+        onClick = onConnect
     )
-    val spin by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(1350), RepeatMode.Restart),
-        label = "simpleConnectSpinRing"
-    )
-    Box(Modifier.fillMaxWidth().height(150.dp), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(132.dp)) {
-            drawCircle(
-                color = Color.White.copy(alpha = 0.08f),
-                radius = size.minDimension / 2.18f,
-                style = Stroke(width = 2.dp.toPx())
-            )
-            rotate(spin) {
-                drawArc(
-                    color = color.copy(alpha = 0.92f),
-                    startAngle = -90f,
-                    sweepAngle = 108f,
-                    useCenter = false,
-                    topLeft = Offset(7.dp.toPx(), 7.dp.toPx()),
-                    size = Size(size.width - 14.dp.toPx(), size.height - 14.dp.toPx()),
-                    style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round)
-                )
-                drawArc(
-                    color = Color.White.copy(alpha = 0.46f * pulse),
-                    startAngle = 45f,
-                    sweepAngle = 42f,
-                    useCenter = false,
-                    topLeft = Offset(13.dp.toPx(), 13.dp.toPx()),
-                    size = Size(size.width - 26.dp.toPx(), size.height - 26.dp.toPx()),
-                    style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
-                )
-            }
-        }
-        Box(
-            modifier = Modifier
-                .size(if (active) 112.dp else 122.dp)
-                .shadow(12.dp, CircleShape, ambientColor = color.copy(alpha = .28f), spotColor = color.copy(alpha = .42f))
-                .clip(CircleShape)
-                .background(
-                    Brush.radialGradient(
-                        listOf(
-                            Color.White.copy(alpha = .30f),
-                            color.copy(alpha = if (active) .64f else .58f),
-                            Color.White.copy(alpha = .060f),
-                            color.copy(alpha = .36f)
-                        )
-                    )
-                )
-                .border(
-                    1.4.dp,
-                    Brush.linearGradient(
-                        listOf(
-                            Color.White.copy(alpha = .62f),
-                            color.copy(alpha = .70f),
-                            Color.White.copy(alpha = .22f)
-                        )
-                    ),
-                    CircleShape
-                )
-                .graphicsLayer { alpha = if (enabled) 1f else .62f }
-                .clickable(enabled = enabled) { runCatching { onConnect() } },
-            contentAlignment = Alignment.Center
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(if (active) 88.dp else 96.dp)
-                    .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = .075f))
-                    .border(1.dp, Color.White.copy(alpha = .20f), CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                CompositionLocalProvider(LocalContentColor provides Color.White) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                        Text(if (active) "■" else "▶", color = Color.White, fontSize = if (active) 34.sp else 40.sp, fontWeight = FontWeight.ExtraBold, fontFamily = UiBoldFontFamily)
-                        Spacer(Modifier.height(5.dp))
-                        Text(
-                            when {
-                                state.simpleConnected -> "DISCONNECT"
-                                state.simpleConnecting -> "CONNECTING"
-                                selectionNeeded -> "SELECT CONFIG"
-                                else -> "CONNECT"
-                            },
-                            color = Color.White,
-                            fontWeight = FontWeight.ExtraBold, fontFamily = UiBoldFontFamily,
-                            fontSize = if (selectionNeeded) 8.sp else 9.sp,
-                            letterSpacing = .30.sp,
-                            maxLines = 1
-                        )
-                    }
-                }
-            }
-        }
-    }
 }
 
 
@@ -2891,148 +2634,256 @@ private fun PublicHeader(
     state: SimorghPublicState,
     currentPage: String,
     showSettingsButton: Boolean,
+    onBack: () -> Unit = {},
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val accent = LocalSectionAccent.current
-    val shape = RoundedCornerShape(30.dp)
-    Card(
-        modifier = modifier.fillMaxWidth().shadow(4.dp, shape),
-        shape = shape,
-        colors = CardDefaults.cardColors(containerColor = simorghCardSurface(true))
+    val isConnected = when (currentPage) {
+        "simple", "serverless" -> state.simpleConnected
+        "nipo" -> state.nipoConnected
+        "fragment" -> state.fragmentConnected
+        "stormdns" -> state.stormDnsConnected
+        else -> state.connected
+    }
+    val isConnecting = when (currentPage) {
+        "simple", "serverless" -> state.simpleConnecting
+        "nipo" -> state.nipoConnecting
+        "fragment" -> state.fragmentConnecting
+        "stormdns" -> state.stormDnsConnecting
+        else -> state.connecting
+    }
+
+    AuroraGlassSurface(
+        modifier = modifier,
+        accent = accent,
+        cornerRadius = 26.dp,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        verticalSpacing = 4.dp
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 15.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(Modifier.weight(1f)) {
-                val simorghHeaderFont = FontFamily(Font(R.font.progress_personal_use))
-                Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "SIMORGH",
-                        fontSize = 34.sp,
-                        fontWeight = FontWeight.Normal,
-                        fontFamily = simorghHeaderFont,
-                        letterSpacing = 1.2.sp,
-                        color = Color.White.copy(alpha = .98f)
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                if (currentPage != "home") {
+                    HeaderIconButton(
+                        icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = "Back",
+                        accent = accent,
+                        onClick = onBack
                     )
                 }
-                if (currentPage != "home") Text(
-                    text = when (currentPage) {
-                        "simple" -> when {
-                            state.simpleConnected -> "Free V2Ray Connected"
-                            state.simpleConnecting -> "Free V2Ray Connecting"
-                            else -> "Free V2Ray Disconnected"
+                Column(Modifier.weight(1f)) {
+                    val simorghHeaderFont = FontFamily(Font(R.font.progress_personal_use))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            "SIMORGH",
+                            fontSize = 30.sp,
+                            fontWeight = FontWeight.Normal,
+                            fontFamily = simorghHeaderFont,
+                            letterSpacing = 1.2.sp,
+                            color = AuroraPalette.TextPrimary
+                        )
+                    }
+                    if (currentPage != "home") {
+                        Spacer(Modifier.height(2.dp))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            val dotColor = when {
+                                isConnected -> AuroraPalette.StatusConnected
+                                isConnecting -> AuroraPalette.StatusWarning
+                                else -> AuroraPalette.TextSecondary.copy(alpha = 0.55f)
+                            }
+                            Box(Modifier.size(7.dp).clip(CircleShape).background(dotColor))
+                            Text(
+                                text = when (currentPage) {
+                                    "simple" -> when {
+                                        state.simpleConnected -> "Free V2Ray Connected"
+                                        state.simpleConnecting -> "Free V2Ray Connecting"
+                                        else -> "Free V2Ray Ready"
+                                    }
+                                    "serverless" -> "ServerLess"
+                                    "nipo" -> when {
+                                        state.nipoConnected -> "NipoVPN Connected"
+                                        state.nipoConnecting -> "NipoVPN Connecting"
+                                        else -> "NipoVPN Ready"
+                                    }
+                                    "fragment" -> when {
+                                        state.fragmentConnected -> "SNI Spoofing Connected"
+                                        state.fragmentConnecting -> "SNI Spoofing Connecting"
+                                        else -> "SNI Spoofing Ready"
+                                    }
+                                    "stormdns" -> when {
+                                        state.stormDnsConnected -> "MasterDNS Connected"
+                                        state.stormDnsConnecting -> "MasterDNS Connecting"
+                                        else -> "MasterDNS Ready"
+                                    }
+                                    "dnstt" -> "DNSTT SSH"
+                                    "soardns" -> "SoarDNS"
+                                    "desync" -> "PingNG Desync"
+                                    else -> when {
+                                        state.connected -> "MSP Connected"
+                                        state.connecting -> "MSP Connecting"
+                                        else -> "MSP Ready"
+                                    }
+                                },
+                                color = if (isConnected) AuroraPalette.StatusConnected else accent,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
                         }
-                        "serverless" -> "ServerLess"
-                        "nipo" -> when {
-                            state.nipoConnected -> "NipoVPN Connected"
-                            state.nipoConnecting -> "NipoVPN Connecting"
-                            else -> "NipoVPN Disconnected"
-                        }
-                        "fragment" -> when {
-                            state.fragmentConnected -> "Fragment Connected"
-                            state.fragmentConnecting -> "Fragment Connecting"
-                            else -> "Fragment Disconnected"
-                        }
-                        "stormdns" -> when {
-                            state.stormDnsConnected -> "MasterDNS Connected"
-                            state.stormDnsConnecting -> "MasterDNS Connecting"
-                            else -> "MasterDNS Disconnected"
-                        }
-                        "desync" -> "Desync"
-                        else -> when {
-                            state.connected -> "MSP Connected"
-                            state.connecting -> "MSP Connecting"
-                            else -> "MSP Disconnected"
-                        }
-                    },
-                    color = accent,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold
+                    }
+                }
+            }
+            if (showSettingsButton) {
+                val context = LocalContext.current
+                val night = AuroraPalette.night.value
+                HeaderIconButton(
+                    icon = if (night) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
+                    contentDescription = if (night) "Day mode" else "Night mode",
+                    accent = accent,
+                    onClick = {
+                        context.getSharedPreferences("appearance", 0).edit().putBoolean("night", !night).apply()
+                        AuroraPalette.night.value = !night
+                    }
+                )
+                HeaderIconButton(
+                    icon = Icons.Rounded.Settings,
+                    contentDescription = "Settings",
+                    accent = accent,
+                    onClick = onOpenSettings
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (showSettingsButton) HeaderRoundButton(text = "⚙", contentDescription = "Settings", onClick = onOpenSettings)
-            }
         }
+    }
+}
+
+@Composable
+private fun HeaderIconButton(
+    icon: ImageVector,
+    contentDescription: String,
+    accent: Color,
+    onClick: () -> Unit
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.92f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+        label = "headerIconScale"
+    )
+    Box(
+        modifier = Modifier
+            .size(44.dp)
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .shadow(8.dp, CircleShape, ambientColor = accent.copy(alpha = 0.28f), spotColor = Color.Black.copy(alpha = 0.45f))
+            .clip(CircleShape)
+            .background(
+                Brush.linearGradient(
+                    listOf(AuroraPalette.GlassSurfaceHighlight, AuroraPalette.GlassControl)
+                )
+            )
+            .border(1.dp, accent.copy(alpha = 0.45f), CircleShape)
+            .semantics { this.contentDescription = contentDescription }
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = AuroraPalette.TextPrimary,
+            modifier = Modifier.size(21.dp)
+        )
     }
 }
 
 @Composable
 private fun MspSettingsShortcut(onClick: () -> Unit) {
     val accent = LocalSectionAccent.current
-    val shape = RoundedCornerShape(22.dp)
-    Row(
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.975f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "mspShortcutScale"
+    )
+    AuroraGlassSurface(
         modifier = Modifier
-            .fillMaxWidth()
-            .shadow(2.dp, shape)
-            .clip(shape)
-            .background(simorghCardSurface(true))
-            .border(1.dp, simorghOutline(true), shape)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 13.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick),
+        accent = accent,
+        cornerRadius = 22.dp,
+        contentPadding = PaddingValues(horizontal = 15.dp, vertical = 13.dp),
+        verticalSpacing = 0.dp
     ) {
-        Text("⚙", color = accent, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.width(11.dp))
-        Column(Modifier.weight(1f)) {
-            Text("MSP Configuration", color = simorghPrimaryText(true), fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = UiBoldFontFamily)
-            Text("ISP • SNI • Scan • Proxy • Route", color = simorghSecondaryText(true), fontSize = 10.sp, fontFamily = UiRegularFontFamily)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(13.dp))
+                    .background(accent.copy(alpha = 0.20f))
+                    .border(1.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(13.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Rounded.Tune, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
+            }
+            Column(Modifier.weight(1f)) {
+                Text("MSP Configuration", color = AuroraPalette.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = UiBoldFontFamily)
+                Text("ISP • SNI • Scan • Proxy • Route", color = AuroraPalette.TextSecondary, fontSize = 10.5.sp, fontFamily = UiRegularFontFamily)
+            }
+            Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp))
         }
-        Text("›", color = accent, fontSize = 22.sp, fontWeight = FontWeight.Bold)
     }
 }
 
 @Composable
 private fun HeaderRoundButton(text: String, contentDescription: String = text, onClick: () -> Unit) {
-    Button(
-        onClick = onClick,
-        shape = CircleShape,
-        contentPadding = PaddingValues(0.dp),
-        modifier = Modifier
-            .size(48.dp)
-            .shadow(8.dp, CircleShape, ambientColor = Color.White.copy(alpha = .06f), spotColor = Color.White.copy(alpha = .05f))
-            .semantics { this.contentDescription = contentDescription },
-        colors = ButtonDefaults.buttonColors(
-            containerColor = simorghControlSurface(true),
-            contentColor = simorghPrimaryText(true)
-        ),
-        border = BorderStroke(1.dp, simorghOutline(true))
-    ) {
-        Text(text, fontSize = if (text.length > 1) 16.sp else 21.sp, color = simorghPrimaryText(true), fontWeight = FontWeight.Black, fontFamily = UiBoldFontFamily)
-    }
+    HeaderIconButton(
+        icon = Icons.Rounded.Settings,
+        contentDescription = contentDescription,
+        accent = LocalSectionAccent.current,
+        onClick = onClick
+    )
 }
 
 @Composable
 private fun PublicConnectCard(state: SimorghPublicState, onConnect: () -> Unit, onStop: () -> Unit, onModeSelected: (String) -> Unit) {
     val active = state.connected || state.connecting
-    val transition = rememberInfiniteTransition(label = "publicConnectAnimation")
-    val pulse by transition.animateFloat(
-        initialValue = 0.82f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(1000), RepeatMode.Reverse),
-        label = "publicConnectPulseValue"
-    )
-    val spin by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(1350), RepeatMode.Restart),
-        label = "publicConnectSpinRing"
-    )
-    val color = if (state.connected) Color(0xFF22C55E) else LocalSectionAccent.current
+    val accent = LocalSectionAccent.current
     GlassCard {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                LiquidBubbleText("MSP", big = true)
-                LiquidBubbleText(if (state.selectedRunMode == "vpn") "VPN Mode" else "Proxy Mode", big = false)
+                AuroraCategoryHeader(
+                    icon = Icons.Rounded.Public,
+                    title = "MSP Engine",
+                    subtitle = "Smart Clean-IP Routing",
+                    accent = accent,
+                    modifier = Modifier.weight(1f)
+                )
+                AuroraStatusBadge(
+                    text = if (state.selectedRunMode == "vpn") "VPN MODE" else "PROXY MODE",
+                    accent = if (state.connected) AuroraPalette.StatusConnected else accent,
+                    icon = if (state.selectedRunMode == "vpn") Icons.Rounded.Shield else Icons.Rounded.Route
+                )
             }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(10.dp))
             SpeedMiniBubble(state)
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -3041,99 +2892,24 @@ private fun PublicConnectCard(state: SimorghPublicState, onConnect: () -> Unit, 
             }
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                InfoText(state.selectedProxyProtocol.uppercase(), "127.0.0.1:${state.proxyPort}", Modifier.fillMaxWidth(.64f))
+                InfoText(state.selectedProxyProtocol.uppercase(), "127.0.0.1:${state.proxyPort}", Modifier.fillMaxWidth(.68f))
             }
-            Spacer(Modifier.height(8.dp))
-            Box(Modifier.fillMaxWidth().height(150.dp), contentAlignment = Alignment.Center) {
-                Canvas(Modifier.size(132.dp)) {
-                    drawCircle(
-                        color = Color.White.copy(alpha = 0.08f),
-                        radius = size.minDimension / 2.18f,
-                        style = Stroke(width = 2.dp.toPx())
-                    )
-                    rotate(spin) {
-                        drawArc(
-                            color = color.copy(alpha = 0.92f),
-                            startAngle = -90f,
-                            sweepAngle = 108f,
-                            useCenter = false,
-                            topLeft = Offset(7.dp.toPx(), 7.dp.toPx()),
-                            size = Size(size.width - 14.dp.toPx(), size.height - 14.dp.toPx()),
-                            style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round)
-                        )
-                        drawArc(
-                            color = Color.White.copy(alpha = 0.46f * pulse),
-                            startAngle = 45f,
-                            sweepAngle = 42f,
-                            useCenter = false,
-                            topLeft = Offset(13.dp.toPx(), 13.dp.toPx()),
-                            size = Size(size.width - 26.dp.toPx(), size.height - 26.dp.toPx()),
-                            style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
-                        )
-                    }
-                }
-                Box(
-                    modifier = Modifier
-                        .size(if (active) 112.dp else 122.dp)
-                        .shadow(12.dp, CircleShape, ambientColor = color.copy(alpha = .28f), spotColor = color.copy(alpha = .42f))
-                        .clip(CircleShape)
-                        .background(
-                            Brush.radialGradient(
-                                listOf(
-                                    Color.White.copy(alpha = .30f),
-                                    color.copy(alpha = if (active) .64f else .58f),
-                                    Color.White.copy(alpha = .060f),
-                                    color.copy(alpha = .36f)
-                                )
-                            )
-                        )
-                        .border(
-                            1.4.dp,
-                            Brush.linearGradient(
-                                listOf(
-                                    Color.White.copy(alpha = .62f),
-                                    color.copy(alpha = .70f),
-                                    Color.White.copy(alpha = .22f)
-                                )
-                            ),
-                            CircleShape
-                        )
-                        .clickable { runCatching { if (active) onStop() else onConnect() } },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(if (active) 88.dp else 96.dp)
-                            .clip(CircleShape)
-                            .background(Color.Black.copy(alpha = .075f))
-                            .border(1.dp, Color.White.copy(alpha = .20f), CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CompositionLocalProvider(LocalContentColor provides Color.White) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                                Text(if (active) "■" else "▶", color = Color.White, fontSize = if (active) 34.sp else 40.sp, fontWeight = FontWeight.ExtraBold, fontFamily = UiBoldFontFamily)
-                                Spacer(Modifier.height(5.dp))
-                                Text(
-                                    when {
-                                        state.connected -> "DISCONNECT"
-                                        state.connecting -> "CONNECTING"
-                                        state.selectedRunMode == "vpn" -> "CONNECT VPN"
-                                        else -> "CONNECT PROXY"
-                                    },
-                                    color = Color.White,
-                                    fontWeight = FontWeight.ExtraBold, fontFamily = UiBoldFontFamily,
-                                    fontSize = 9.sp,
-                                    letterSpacing = .30.sp,
-                                    maxLines = 1
-                                )
-                            }
-                        }
-                    }
-                }
-            }
+            Spacer(Modifier.height(6.dp))
+            AuroraConnectOrb(
+                active = active,
+                connected = state.connected,
+                label = when {
+                    state.connected -> "DISCONNECT"
+                    state.connecting -> "CONNECTING"
+                    state.selectedRunMode == "vpn" -> "CONNECT VPN"
+                    else -> "CONNECT PROXY"
+                },
+                accent = accent,
+                onClick = { if (active) onStop() else onConnect() }
+            )
             if (state.lastError.isNotBlank()) {
-                Spacer(Modifier.height(8.dp))
-                Text(state.lastError, color = Color(0xFFFF1744), fontSize = 11.sp, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(6.dp))
+                Text(state.lastError, color = AuroraPalette.StatusDanger, fontSize = 11.sp, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -3141,18 +2917,36 @@ private fun PublicConnectCard(state: SimorghPublicState, onConnect: () -> Unit, 
 
 @Composable
 private fun ModeButton(text: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val accent = LocalSectionAccent.current
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.96f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "modeBtnScale"
+    )
     Button(
         onClick = onClick,
-        modifier = modifier,
+        interactionSource = interaction,
+        modifier = modifier
+            .height(44.dp)
+            .graphicsLayer { scaleX = scale; scaleY = scale },
         shape = RoundedCornerShape(18.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = if (selected) simorghSelectedSurface(LocalAppIsDarkTheme.current) else simorghControlSurface(LocalAppIsDarkTheme.current),
-            contentColor = simorghPrimaryText(LocalAppIsDarkTheme.current)
+            containerColor = if (selected) accent.copy(alpha = 0.30f) else AuroraPalette.GlassControl,
+            contentColor = AuroraPalette.TextPrimary
         ),
-        border = BorderStroke(1.dp, if (selected) LocalSectionAccent.current.copy(alpha = .52f) else simorghOutline(LocalAppIsDarkTheme.current)),
-        contentPadding = PaddingValues(vertical = 11.dp)
+        border = BorderStroke(1.dp, if (selected) accent.copy(alpha = 0.68f) else AuroraPalette.GlassBorderSoft),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp)
     ) {
-        Text(text, color = Color.White.copy(alpha = if (selected) .96f else .76f), fontWeight = FontWeight.ExtraBold, fontFamily = UiBoldFontFamily, letterSpacing = .2.sp)
+        Icon(
+            imageVector = if (text.equals("VPN", ignoreCase = true)) Icons.Rounded.Shield else Icons.Rounded.Route,
+            contentDescription = null,
+            tint = if (selected) accent else AuroraPalette.TextSecondary,
+            modifier = Modifier.size(16.dp)
+        )
+        Spacer(Modifier.width(7.dp))
+        Text(text, color = if (selected) AuroraPalette.TextPrimary else AuroraPalette.TextSecondary, fontWeight = FontWeight.Bold, fontFamily = UiBoldFontFamily, fontSize = 12.5.sp)
     }
 }
 
@@ -3283,22 +3077,22 @@ private fun PublicStatusCard(state: SimorghPublicState, onNextRouteIp: () -> Uni
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             InfoText("Active IP", (state.activeRouteIp.takeIf { it.isNotBlank() }?.let { ip -> mspPublicAliasFor(ip, memoryAliasIps, state) } ?: "—") + if (state.activeRoutePingMs >= 0L) " • ${state.activeRoutePingMs}ms" else "", Modifier.weight(1f))
-            Button(
-                onClick = onNextRouteIp,
+            AuroraGlassButton(
+                text = "Next",
+                icon = Icons.Rounded.SkipNext,
                 enabled = state.savedCleanIps.isNotEmpty() || state.cleanIpCount > 1,
-                shape = RoundedCornerShape(999.dp),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 9.dp),
-                colors = simorghAdaptiveButtonColors(),
-                border = BorderStroke(1.dp, simorghOutline(LocalAppIsDarkTheme.current))
-            ) { Text("Next IP", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Normal, fontFamily = UiRegularFontFamily) }
-            Button(
-                onClick = onClearSavedCleanIps,
+                style = AuroraButtonStyle.Primary,
+                height = 40.dp,
+                onClick = onNextRouteIp
+            )
+            AuroraGlassButton(
+                text = "Clear",
+                icon = Icons.Rounded.DeleteOutline,
                 enabled = state.savedCleanIps.isNotEmpty() || state.cleanIpCount > 0 || state.activeRouteIp.isNotBlank(),
-                shape = RoundedCornerShape(999.dp),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 9.dp),
-                colors = simorghAdaptiveButtonColors(),
-                border = BorderStroke(1.dp, simorghOutline(LocalAppIsDarkTheme.current))
-            ) { Text("Clear IPs", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Normal, fontFamily = UiRegularFontFamily) }
+                style = AuroraButtonStyle.Danger,
+                height = 40.dp,
+                onClick = onClearSavedCleanIps
+            )
         }
         Spacer(Modifier.height(8.dp))
         LiquidBubbleParagraph(mspPublicMaskText(state.status, memoryAliasIps, state), modifier = Modifier.fillMaxWidth(), centered = false, maxLines = 2)
@@ -3458,69 +3252,72 @@ private fun AppSettingsDialog(
     MaterialTheme(typography = Typography()) {
         AlertDialog(
             onDismissRequest = onDismiss,
-            title = { Text("App Settings", color = Color.White, fontWeight = FontWeight.Bold, fontFamily = UiBoldFontFamily) },
-            containerColor = simorghCardSurface(LocalAppIsDarkTheme.current),
-            titleContentColor = simorghPrimaryText(LocalAppIsDarkTheme.current),
-            textContentColor = simorghPrimaryText(LocalAppIsDarkTheme.current),
-            shape = RoundedCornerShape(30.dp),
+            title = {
+                AuroraCategoryHeader(
+                    icon = Icons.Rounded.Settings,
+                    title = "App Settings",
+                    subtitle = "SIMORGH v3.0.0 • Aurora Glass",
+                    accent = LocalSectionAccent.current
+                )
+            },
+            containerColor = AuroraPalette.GlassDialog,
+            titleContentColor = AuroraPalette.TextPrimary,
+            textContentColor = AuroraPalette.TextPrimary,
+            shape = RoundedCornerShape(28.dp),
             text = {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(25.dp))
-                        .background(simorghInsetSurface(LocalAppIsDarkTheme.current))
-                        .border(1.dp, simorghOutline(LocalAppIsDarkTheme.current), RoundedCornerShape(25.dp))
-                        .padding(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(9.dp)
-                ) {
+                AuroraGlassInset(cornerRadius = 22.dp, contentPadding = PaddingValues(10.dp), verticalSpacing = 9.dp) {
                     AppSettingsRow(
-                        icon = "⛙",
+                        icon = Icons.Rounded.Apps,
                         title = "Tunnel Apps",
                         subtitle = "Choose which apps use all VPN tunnels",
                         onClick = onOpenTunnelApps
                     )
                     AppSettingsRow(
-                        icon = "↻",
-                        title = "Check for updates",
+                        icon = Icons.Rounded.SystemUpdate,
+                        title = "Check for Updates",
                         subtitle = "Look for the latest SIMORGH release on GitHub",
                         onClick = onCheckForUpdates
                     )
                 }
             },
-            confirmButton = { TextButton(onClick = onDismiss) { Text("Close", color = LocalSectionAccent.current) } }
+            confirmButton = { TextButton(onClick = onDismiss) { Text("Close", color = LocalSectionAccent.current, fontWeight = FontWeight.Bold) } }
         )
     }
 }
 
 @Composable
-private fun AppSettingsRow(icon: String, title: String, subtitle: String, onClick: () -> Unit) {
+private fun AppSettingsRow(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
     val accent = LocalSectionAccent.current
-    val shape = RoundedCornerShape(19.dp)
+    val shape = RoundedCornerShape(18.dp)
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(shape)
-                .background(simorghInsetSurface(LocalAppIsDarkTheme.current))
-                .border(1.dp, simorghOutline(LocalAppIsDarkTheme.current), shape)
+                .background(AuroraPalette.GlassControl.copy(alpha = 0.78f))
+                .border(1.dp, AuroraPalette.GlassBorderSoft, shape)
                 .clickable(onClick = onClick)
                 .padding(horizontal = 13.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
-                modifier = Modifier.size(39.dp).clip(CircleShape).background(accent.copy(alpha = .14f)).border(1.dp, accent.copy(alpha = .25f), CircleShape),
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(13.dp))
+                    .background(accent.copy(alpha = .18f))
+                    .border(1.dp, accent.copy(alpha = .40f), RoundedCornerShape(13.dp)),
                 contentAlignment = Alignment.Center
             ) {
-                Text(icon, color = accent, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
             }
-            Spacer(Modifier.width(11.dp))
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = UiBoldFontFamily)
+                Text(title, color = AuroraPalette.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = UiBoldFontFamily)
                 Spacer(Modifier.height(2.dp))
-                Text(subtitle, color = Color.White.copy(alpha = .64f), fontSize = 10.sp, lineHeight = 14.sp, fontFamily = UiRegularFontFamily)
+                Text(subtitle, color = AuroraPalette.TextSecondary, fontSize = 10.5.sp, lineHeight = 14.sp, fontFamily = UiRegularFontFamily)
             }
             Spacer(Modifier.width(6.dp))
-            Text("›", color = accent.copy(alpha = .9f), fontSize = 23.sp, fontWeight = FontWeight.Bold)
+            Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = accent, modifier = Modifier.size(21.dp))
         }
     }
 }
@@ -3545,7 +3342,7 @@ private fun AppUpdateDialog(
         AlertDialog(
             onDismissRequest = onDismiss,
             title = { Text("SIMORGH Update", color = Color.White, fontWeight = FontWeight.Bold, fontFamily = UiBoldFontFamily) },
-            containerColor = simorghCardSurface(LocalAppIsDarkTheme.current),
+            containerColor = AuroraPalette.GlassDialog,
             titleContentColor = simorghPrimaryText(LocalAppIsDarkTheme.current),
             textContentColor = simorghPrimaryText(LocalAppIsDarkTheme.current),
             shape = RoundedCornerShape(30.dp),
@@ -3628,7 +3425,7 @@ private fun TunnelAppsDialog(
         AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Tunnel Apps • $sectionTitle", fontFamily = FontFamily.Default, fontWeight = FontWeight.Bold, color = Color.White) },
-        containerColor = simorghCardSurface(LocalAppIsDarkTheme.current),
+        containerColor = AuroraPalette.GlassDialog,
         titleContentColor = simorghPrimaryText(LocalAppIsDarkTheme.current),
         textContentColor = simorghPrimaryText(LocalAppIsDarkTheme.current),
         shape = RoundedCornerShape(30.dp),
@@ -3699,7 +3496,7 @@ private fun PublicSettingsDialog(
         AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Settings", fontFamily = FontFamily.Default, fontWeight = FontWeight.Bold, color = Color.White) },
-        containerColor = simorghCardSurface(LocalAppIsDarkTheme.current),
+        containerColor = AuroraPalette.GlassDialog,
         titleContentColor = simorghPrimaryText(LocalAppIsDarkTheme.current),
         textContentColor = simorghPrimaryText(LocalAppIsDarkTheme.current),
         shape = RoundedCornerShape(30.dp),
@@ -3937,7 +3734,12 @@ private fun SelectableRow(
             modifier = Modifier.weight(1f)
         )
         if (selected) {
-            Text("✓", color = Color.White.copy(alpha = .90f), fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Default)
+            Icon(
+                imageVector = Icons.Rounded.CheckCircle,
+                contentDescription = "Selected",
+                tint = AuroraPalette.StatusConnected,
+                modifier = Modifier.size(18.dp)
+            )
         }
     }
 }
@@ -3995,24 +3797,32 @@ private fun TelegramFooter() {
             .padding(top = 6.dp, bottom = 4.dp),
         contentAlignment = Alignment.Center
     ) {
-        Box(
+        val accent = LocalSectionAccent.current
+        Row(
             modifier = Modifier
                 .clip(RoundedCornerShape(999.dp))
-                .background(simorghInsetSurface(LocalAppIsDarkTheme.current))
-                .border(1.dp, simorghOutline(LocalAppIsDarkTheme.current), RoundedCornerShape(999.dp))
-                .shadow(10.dp, RoundedCornerShape(999.dp), clip = false)
+                .background(AuroraPalette.GlassControl.copy(alpha = 0.78f))
+                .border(1.dp, accent.copy(alpha = 0.35f + 0.18f * pulse), RoundedCornerShape(999.dp))
                 .clickable {
                     runCatching {
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/pingplas_channel")))
                     }
                 }
-                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(7.dp)
         ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.Send,
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(14.dp)
+            )
             Text(
                 text = "Telegram: @pingplas_channel",
-                color = Color.White.copy(alpha = .88f + .08f * pulse),
+                color = AuroraPalette.TextPrimary.copy(alpha = .86f + .10f * pulse),
                 fontSize = 11.sp,
-                fontWeight = FontWeight.Normal,
+                fontWeight = FontWeight.Medium,
                 fontFamily = UiRegularFontFamily,
                 textAlign = TextAlign.Center
             )
@@ -4078,20 +3888,21 @@ private fun CfConfigCard(
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Button(
-                    onClick = onCfPingAll,
+                AuroraGlassButton(
+                    text = "Ping",
+                    icon = Icons.Rounded.Speed,
                     enabled = cfEnabledUi && validVless && cfIps.isNotEmpty(),
-                    shape = RoundedCornerShape(999.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                    colors = simorghAdaptiveButtonColors(),
-                    border = BorderStroke(1.dp, simorghOutline(LocalAppIsDarkTheme.current))
-                ) { Text("Ping", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Normal, fontFamily = UiRegularFontFamily) }
-                Button(
-                    onClick = { expanded = !expanded },
-                    shape = RoundedCornerShape(999.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                    colors = simorghAdaptiveButtonColors()
-                ) { Text(if (expanded) "Hide" else "Show", color = Color.White, fontSize = 12.sp) }
+                    style = AuroraButtonStyle.Primary,
+                    height = 38.dp,
+                    onClick = onCfPingAll
+                )
+                AuroraGlassButton(
+                    text = if (expanded) "Hide" else "Show",
+                    icon = if (expanded) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                    style = AuroraButtonStyle.Glass,
+                    height = 38.dp,
+                    onClick = { expanded = !expanded }
+                )
             }
         }
         if (expanded) {
@@ -4231,12 +4042,17 @@ private fun CfLiquidToggle(enabled: Boolean, onToggle: () -> Unit) {
                     .background(if (enabled) LocalSectionAccent.current.copy(alpha = .34f) else simorghControlSurface(LocalAppIsDarkTheme.current))
                     .padding(2.dp)
             ) {
+                val thumbBias by animateFloatAsState(
+                    targetValue = if (enabled) 1f else -1f,
+                    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+                    label = "cfToggleBias"
+                )
                 Box(
                     modifier = Modifier
                         .size(14.dp)
-                        .align(if (enabled) Alignment.CenterEnd else Alignment.CenterStart)
+                        .align(androidx.compose.ui.BiasAlignment(thumbBias, 0f))
                         .clip(CircleShape)
-                        .background(if (enabled) Color.White.copy(alpha = .92f) else Color.White.copy(alpha = .55f))
+                        .background(if (enabled) Color.White else Color.White.copy(alpha = .55f))
                 )
             }
             Text(
@@ -4387,35 +4203,73 @@ private fun InfoText(
 @Composable
 private fun SpeedMiniBubble(state: SimorghPublicState, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        InfoText("Download", "↓ ${FormatUtils.kbps(state.downloadKbps)}", Modifier.weight(1f))
-        InfoText("Upload", "↑ ${FormatUtils.kbps(state.uploadKbps)}", Modifier.weight(1f))
+        SpeedMetricPill(
+            label = "Download",
+            value = FormatUtils.kbps(state.downloadKbps),
+            icon = Icons.Rounded.ArrowDownward,
+            tint = AuroraPalette.AuroraEmerald,
+            modifier = Modifier.weight(1f)
+        )
+        SpeedMetricPill(
+            label = "Upload",
+            value = FormatUtils.kbps(state.uploadKbps),
+            icon = Icons.Rounded.ArrowUpward,
+            tint = AuroraPalette.AuroraCyan,
+            modifier = Modifier.weight(1f)
+        )
     }
 }
 
 @Composable
-private fun GlassCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    val darkTheme = LocalAppIsDarkTheme.current
-    val shape = RoundedCornerShape(30.dp)
-    Card(
-        modifier = modifier.fillMaxWidth().shadow(4.dp, shape),
-        shape = shape,
-        colors = CardDefaults.cardColors(containerColor = simorghCardSurface(darkTheme)),
-        border = BorderStroke(1.dp, simorghOutline(darkTheme))
+private fun SpeedMetricPill(
+    label: String,
+    value: String,
+    icon: ImageVector,
+    tint: Color,
+    modifier: Modifier = Modifier
+) {
+    val shape = RoundedCornerShape(18.dp)
+    Row(
+        modifier = modifier
+            .clip(shape)
+            .background(AuroraPalette.GlassInset.copy(alpha = 0.86f))
+            .border(1.dp, tint.copy(alpha = 0.28f), shape)
+            .padding(horizontal = 11.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        CompositionLocalProvider(LocalContentColor provides simorghPrimaryText(darkTheme)) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(22.dp),
-                verticalArrangement = Arrangement.spacedBy(7.dp)
-            ) { content() }
+        Box(
+            modifier = Modifier
+                .size(26.dp)
+                .clip(CircleShape)
+                .background(tint.copy(alpha = 0.16f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(15.dp))
+        }
+        Column(Modifier.weight(1f)) {
+            Text(label, color = AuroraPalette.TextSecondary, fontSize = 9.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(value, color = AuroraPalette.TextPrimary, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
 
 @Composable
+private fun GlassCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    AuroraGlassSurface(
+        modifier = modifier,
+        accent = LocalSectionAccent.current,
+        cornerRadius = 28.dp,
+        contentPadding = PaddingValues(20.dp),
+        verticalSpacing = 8.dp
+    ) {
+        content()
+    }
+}
+
+@Composable
 private fun AnimatedSimorghBackground(darkTheme: Boolean, modifier: Modifier = Modifier) {
-    Box(modifier.background(simorghPageBackground(darkTheme)))
+    AuroraMeshBackground(accent = LocalSectionAccent.current, modifier = modifier)
 }
 
 

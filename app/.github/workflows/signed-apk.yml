@@ -4,8 +4,8 @@ on:
   workflow_dispatch:
   push:
     tags:
-      - 'v2.0.1*'
-      - 'V2.0.1*'
+      - 'v3.0.0*'
+      - 'V3.0.0*'
 
 permissions:
   contents: read
@@ -80,7 +80,7 @@ jobs:
 
           build_tools="$ANDROID_HOME/build-tools/35.0.0"
           aligned_apk="$RUNNER_TEMP/simorgh-aligned.apk"
-          signed_apk="$GITHUB_WORKSPACE/SIMORGH-V2.0.1-arm64-v8a-signed.apk"
+          signed_apk="$GITHUB_WORKSPACE/SIMORGH-V3.0.0-arm64-v8a-signed.apk"
           "$build_tools/zipalign" -p -f 4 "$unsigned_apk" "$aligned_apk"
           "$build_tools/apksigner" sign \
             --ks "$keystore" \
@@ -94,6 +94,6 @@ jobs:
       - name: Upload signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: SIMORGH-V2.0.1-arm64-v8a-signed
-          path: SIMORGH-V2.0.1-arm64-v8a-signed.apk
+          name: SIMORGH-V3.0.0-arm64-v8a-signed
+          path: SIMORGH-V3.0.0-arm64-v8a-signed.apk
           if-no-files-found: error

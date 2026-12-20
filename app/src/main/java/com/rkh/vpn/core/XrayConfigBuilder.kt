@@ -95,9 +95,9 @@ object XrayConfigBuilder {
         val id = uri.userInfo.orEmpty()
         val net = query["type"] ?: "tcp"
         val security = query["security"].orEmpty()
-        val sni = query["sni"] ?: query["host"].orEmpty()
+        val sni = query["sni"] ?: query["host"] ?: uri.host.orEmpty()
         val host = query["host"].orEmpty()
-        val path = query["path"].orEmpty()
+        val path = query["serviceName"] ?: query["path"].orEmpty()
         val flow = query["flow"].orEmpty()
         val user = if (flow.isNotBlank()) "{ \"id\": \"${j(id)}\", \"encryption\": \"none\", \"flow\": \"${j(flow)}\" }" else "{ \"id\": \"${j(id)}\", \"encryption\": \"none\" }"
         return """
@@ -121,9 +121,9 @@ object XrayConfigBuilder {
         val query = query(uri.rawQuery)
         val net = query["type"] ?: "tcp"
         val security = query["security"].ifBlankOrNull("tls")
-        val sni = query["sni"] ?: query["host"].orEmpty()
+        val sni = query["sni"] ?: query["host"] ?: uri.host.orEmpty()
         val host = query["host"].orEmpty()
-        val path = query["path"].orEmpty()
+        val path = query["serviceName"] ?: query["path"].orEmpty()
         return """
         {
           "tag": "proxy",
@@ -188,10 +188,16 @@ object XrayConfigBuilder {
             "tls", "reality" -> securityRaw.lowercase()
             else -> "none"
         }
-        val path = decode(pathRaw)
+        val path = pathRaw
         val networkJson = when (network.lowercase()) {
-            "ws" -> "\"wsSettings\": { \"path\": \"${j(path.ifBlank { "/" })}\", \"headers\": { \"Host\": \"${j(host)}\" } }"
-            "grpc" -> "\"grpcSettings\": { \"serviceName\": \"${j(path)}\" }"
+            "ws" -> "\"wsSettings\": { \"path\": \"${j(path.ifBlank { "/" })}\", \"host\": \"${j(host)}\" }"
+            "grpc" -> "\"grpcSettings\": { \"serviceName\": \"${j(path)}\", \"authority\": \"${j(params["authority"].orEmpty())}\" }"
+            "xhttp", "splithttp" -> "\"xhttpSettings\": ${JSONObject().apply {
+                put("path", path.ifBlank { "/" })
+                put("host", host)
+                put("mode", params["mode"] ?: "auto")
+                params["extra"]?.takeIf { it.isNotBlank() }?.let { put("extra", JSONObject(it)) }
+            }}"
             else -> "\"tcpSettings\": {}"
         }
         val securityJson = when (security) {

@@ -33,6 +33,7 @@ import kotlin.concurrent.thread
 /** Separate Ravan tunnel service. It does not share the five legacy sections. */
 class RavanVpnService : VpnService() {
     companion object {
+        const val ACTION_STATUS = "com.rkh.simorgh.RAVAN_STATUS"
         const val ACTION_START = "com.rkh.simorgh.RAVAN_START"
         const val ACTION_STOP = "com.rkh.simorgh.RAVAN_STOP"
         const val EXTRA_NESTED = "ravan_nested"
@@ -50,6 +51,7 @@ class RavanVpnService : VpnService() {
     @Volatile private var externalProcess: Process? = null
     @Volatile private var awgHandle: Int = 0
     @Volatile private var generatedConfigFile: File? = null
+    @Volatile private var sshBridge: Process? = null
     private var tun: ParcelFileDescriptor? = null
     private var detachedTunFd: Int? = null
     private var tunThread: Thread? = null
@@ -57,13 +59,46 @@ class RavanVpnService : VpnService() {
     private var startupGeneration = 0L
     @Volatile private var running = false
 
+    // The UI and VPN live in separate processes. Never restore a live connection from disk.
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+    @Volatile private var liveStatus = android.os.Bundle()
+    private val statusBinder by lazy {
+        android.os.Messenger(android.os.Handler(android.os.Looper.getMainLooper()) { request ->
+            val response = android.os.Message.obtain()
+            response.data = android.os.Bundle(liveStatus)
+            runCatching { request.replyTo?.send(response) }
+            true
+        }).binder
+    }
+
+    override fun onBind(intent: Intent): android.os.IBinder? =
+        if (intent.action == ACTION_STATUS) statusBinder else super.onBind(intent)
+
+    private fun failCurrent(generation: Long, reason: String) {
+        main.post {
+            synchronized(this) {
+                if (generation == startupGeneration) {
+                    stopTunnel()
+                    record("FAILED", reason)
+                }
+            }
+        }
+    }
+
+    private inline fun duringStart(generation: Long, action: () -> Unit) {
+        synchronized(this) {
+            check(startupGeneration == generation) { "Ravan start cancelled" }
+            action()
+        }
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         return runCatching {
             when (intent?.action) {
-                ACTION_START -> startTunnel(intent.getStringExtra(EXTRA_TRANSPORT).orEmpty().ifBlank { if (intent.getBooleanExtra(EXTRA_NESTED, false)) "warp_in_warp" else "warp" })
+                ACTION_START -> startTunnel(intent.getStringExtra(EXTRA_TRANSPORT).orEmpty().ifBlank { if (intent.getBooleanExtra(EXTRA_NESTED, false)) "warp_in_warp" else "warp" }, intent.getStringExtra("dnsOptions").orEmpty())
                 ACTION_STOP -> stopTunnel()
             }
-            START_STICKY
+            START_NOT_STICKY
         }.getOrElse { error ->
             record("FAILED", error.message ?: error.javaClass.simpleName)
             log("Ravan service failed safely", error)
@@ -73,20 +108,21 @@ class RavanVpnService : VpnService() {
     }
 
     @Synchronized
-    private fun startTunnel(requestedPage: String) {
+    private fun startTunnel(requestedPage: String, options: String) {
         if (running || ravan != null || tunThread != null || startupThread != null) {
             log("Ignoring duplicate Ravan start request while a transport is already starting/running")
             return
         }
+        prefs.edit().putString("dnsOwner", requestedPage).apply()
         val generation = ++startupGeneration
+        record("STARTING", "Preparing transport")
         val worker = thread(name = "ravan-start", isDaemon = true, start = false) {
-            runCatching { startTunnelInternal(requestedPage, generation) }
+            runCatching { startTunnelInternal(requestedPage, generation, options) }
                 .onFailure { error ->
                     val current = synchronized(this) { generation == startupGeneration }
                     if (current && error.message != "Ravan start cancelled") {
-                        record("FAILED", error.message ?: error.javaClass.simpleName)
                         log("Ravan service failed safely", error)
-                        stopTunnel()
+                        failCurrent(generation, error.message ?: error.javaClass.simpleName)
                     }
                 }
         }
@@ -94,7 +130,7 @@ class RavanVpnService : VpnService() {
         worker.start()
     }
 
-    private fun startTunnelInternal(requestedPage: String, generation: Long) {
+    private fun startTunnelInternal(requestedPage: String, generation: Long, options: String) {
         when (requestedPage) {
             "warp_wireguard" -> {
                 startWarpWireGuard(generation)
@@ -105,11 +141,11 @@ class RavanVpnService : VpnService() {
                 return
             }
             "soardns" -> {
-                startDnsProxy("soardns", generation)
+                startDnsProxy("soardns", generation, options)
                 return
             }
             "dnstt" -> {
-                startDnsProxy("dnstt", generation)
+                startDnsProxy("dnstt", generation, options)
                 return
             }
         }
@@ -305,12 +341,15 @@ class RavanVpnService : VpnService() {
         finishStartupWorker(generation)
     }
 
-    private fun startDnsProxy(page: String, generation: Long) {
+    private fun startDnsProxy(page: String, generation: Long, options: String) {
+        val configData = org.json.JSONObject(options)
         val soar = page == "soardns"
-        val label = if (soar) "SoarDNS" else "DNSTT"
+        val label = if (soar) "SoarDNS" else "DNSTT SSH"
         val port = if (soar) SOAR_SOCKS_PORT else DNSTT_SOCKS_PORT
-        startForeground(2201, NotificationHelper.publicVpn(this, label, "Starting DNS tunnel", connected = false))
-        record("STARTING", "$label requested")
+        duringStart(generation) {
+            startForeground(2201, NotificationHelper.publicVpn(this, label, "Starting DNS tunnel", connected = false))
+            record("STARTING", "$label requested")
+        }
         val runtimeDir = File(filesDir, "ravan/${page}").apply { mkdirs() }
         check(runtimeDir.isDirectory && runtimeDir.canWrite()) { "$label runtime directory is not writable" }
         val binaryName = if (soar) "libsoar.so" else "libdnstt.so"
@@ -320,29 +359,32 @@ class RavanVpnService : VpnService() {
         }
         val command = if (soar) {
             val config = SimorghDnsTunnelConfig.soar(
-                zone = prefs.getString("soarZone", "").orEmpty(),
-                serverKey = prefs.getString("soarServerKey", "").orEmpty(),
-                resolvers = prefs.getString("soarResolvers", "1.1.1.1\n8.8.8.8").orEmpty(),
+                advanced = configData.optJSONObject("soarAdvanced") ?: JSONObject(),
+                zone = configData.optString("soarZone", "").orEmpty(),
+                serverKey = configData.optString("soarServerKey", "").orEmpty(),
+                resolvers = configData.optString("soarResolvers", "1.1.1.1\n8.8.8.8").orEmpty(),
                 port = port,
                 cacheDir = File(runtimeDir, "cache").apply { mkdirs() }.absolutePath,
             )
-            File(runtimeDir, "client.json").apply {
-                writeText(config.toString())
-                generatedConfigFile = this
+            duringStart(generation) {
+                generatedConfigFile = File(runtimeDir, "client.json").apply { writeText(config.toString()) }
             }
             listOf(binary.absolutePath, "--config", File(runtimeDir, "client.json").absolutePath)
         } else {
-            val transport = prefs.getString("dnsttTransport", "udp").orEmpty()
-            val resolver = prefs.getString("dnsttResolver", "1.1.1.1").orEmpty()
-            val key = prefs.getString("dnsttPublicKey", "").orEmpty()
-            val domain = prefs.getString("dnsttDomain", "").orEmpty()
-            SimorghDnsTunnelConfig.dnstt(binary.absolutePath, transport, resolver, key, domain, port)
+            val transport = configData.optString("dnsttTransport", "udp").orEmpty()
+            val resolver = configData.optString("dnsttResolver", "1.1.1.1").orEmpty()
+            val key = configData.optString("dnsttPublicKey", "").orEmpty()
+            val domain = configData.optString("dnsttDomain", "").orEmpty()
+            SimorghDnsTunnelConfig.dnstt(binary.absolutePath, transport, resolver, key, domain, 18089)
         }
         val child = ProcessBuilder(command)
             .directory(runtimeDir)
             .redirectErrorStream(true)
             .start()
-        externalProcess = child
+        synchronized(this) {
+            if (generation != startupGeneration) { child.destroyForcibly(); error("Ravan start cancelled") }
+            externalProcess = child
+        }
         thread(name = "ravan-$page-log", isDaemon = true) {
             runCatching {
                 child.inputStream.bufferedReader().useLines { lines ->
@@ -352,13 +394,45 @@ class RavanVpnService : VpnService() {
                 }
             }
         }
-        waitForLocalPort(port, 30_000L, generation, child)
+        waitForLocalPort(if (soar) port else 18089, 30_000L, generation, child)
+        if (!soar) {
+            duringStart(generation) { record("STARTING", "Checking SSH host key and signing in") }
+            val helper = File(applicationInfo.nativeLibraryDir, "libsoar.so")
+            val bridge = ProcessBuilder(helper.absolutePath, "--ssh").directory(runtimeDir).redirectErrorStream(true).start()
+            synchronized(this) {
+                if (generation != startupGeneration) { bridge.destroyForcibly(); error("Ravan start cancelled") }
+                sshBridge = bridge
+            }
+            thread(name = "ssh-status", isDaemon = true) {
+                bridge.inputStream.bufferedReader().useLines { lines ->
+                    lines.forEach { line -> RKhVpnLogStore.append(this, "DNSTT SSH", line.take(300)) }
+                }
+            }
+            val identity = configData.getString("dnsttDomain").trimEnd('.').lowercase() + "|" +
+                configData.getString("dnsttPublicKey").removePrefix("0x").lowercase()
+            val id = java.security.MessageDigest.getInstance("SHA-256").digest(identity.toByteArray())
+                .joinToString("") { "%02x".format(it) }
+            val hostFile = File(noBackupFilesDir, "ssh-host-$id")
+            bridge.outputStream.bufferedWriter().use {
+                it.write(org.json.JSONObject().put("User", configData.getString("sshUser"))
+                    .put("Password", configData.getString("sshPassword"))
+                    .put("HostFile", hostFile.absolutePath).toString())
+            }
+            waitForLocalPort(port, 95_000L, generation, bridge)
+        }
         check(generation == synchronized(this) { startupGeneration }) { "Ravan start cancelled" }
-        record("STARTING", "$label local SOCKS5 ready at 127.0.0.1:$port")
+        duringStart(generation) { record("STARTING", "$label local SOCKS5 ready at 127.0.0.1:$port") }
         establishProxyTunnel(label, port, 1280, generation)
+        val bridge = sshBridge
+        thread(name = "dns-monitor", isDaemon = true) {
+            while (child.isAlive && bridge?.isAlive != false && running) Thread.sleep(1000)
+            failCurrent(generation, "$label disconnected")
+        }
     }
 
+    @Synchronized
     private fun establishProxyTunnel(label: String, socksPort: Int, mtu: Int, generation: Long) {
+        check(generation == startupGeneration) { "Ravan start cancelled" }
         val established = Builder()
             .setSession(label)
             .addAddress("172.31.0.2", 30)
@@ -381,13 +455,13 @@ class RavanVpnService : VpnService() {
         tunThread = thread(name = "ravan-tun", isDaemon = false) {
             runCatching {
                 Tun2ProxyBridge.runWithFd("socks5://127.0.0.1:$socksPort", fd, closeFdOnDrop = false, tunMtu = mtu.coerceIn(576, 1500))
-            }.onFailure { error ->
-                log("Ravan tun2proxy loop failed", error)
-                record("FAILED", error.message ?: error.javaClass.simpleName)
-            }.also {
-                detachedTunFd = null
-                if (running) running = false
-            }
+            }.fold(
+                onSuccess = { failCurrent(generation, "$label tunnel ended") },
+                onFailure = { error ->
+                    log("Ravan tun2proxy loop failed", error)
+                    failCurrent(generation, error.message ?: error.javaClass.simpleName)
+                }
+            )
         }
         finishStartupWorker(generation)
     }
@@ -453,6 +527,7 @@ class RavanVpnService : VpnService() {
         val hadState = running || ravan != null || detachedTunFd != null || starting != null ||
             processCoreManager != null || externalProcess != null || awgHandle != 0 || tun != null
         running = false
+        if (starting !== Thread.currentThread()) starting?.interrupt()
         val oldAwgHandle = awgHandle
         awgHandle = 0
         if (oldAwgHandle > 0) runCatching { GoBackend.awgTurnOff(oldAwgHandle) }
@@ -465,6 +540,8 @@ class RavanVpnService : VpnService() {
         tun = null
         runCatching { processCoreManager?.stop(allowProcessExitOnTun2ProxyReturn = false) }
         processCoreManager = null
+        runCatching { sshBridge?.destroyForcibly() }
+        sshBridge = null
         externalProcess?.let { process ->
             runCatching { process.destroy() }
             if (!runCatching { process.waitFor(750L, java.util.concurrent.TimeUnit.MILLISECONDS) }.getOrDefault(false)) {
@@ -477,10 +554,7 @@ class RavanVpnService : VpnService() {
         runCatching { ravan?.stop() }
         ravan = null
         backend = null
-        if (starting != null && starting !== Thread.currentThread()) {
-            runCatching { starting.join(1_000L) }
-        }
-        if (hadState) record("STOPPED", "Ravan tunnel stopped")
+        if (hadState || liveStatus.getString("state") in setOf("STARTING", "RUNNING")) record("STOPPED", "Ravan tunnel stopped")
         runCatching {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) stopForeground(STOP_FOREGROUND_REMOVE)
             else @Suppress("DEPRECATION") stopForeground(true)
@@ -551,6 +625,11 @@ class RavanVpnService : VpnService() {
     }
 
     private fun record(state: String, detail: String) {
+        liveStatus = android.os.Bundle().apply {
+            putString("state", state)
+            putString("detail", detail)
+            putString("owner", prefs.getString("dnsOwner", ""))
+        }
         prefs.edit().putString("state", state).putString("detail", detail).putLong("updatedAt", System.currentTimeMillis()).apply()
         RKhVpnLogStore.append(this, "Ravan", "$state • $detail")
     }

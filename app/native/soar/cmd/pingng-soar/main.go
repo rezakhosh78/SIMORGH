@@ -55,6 +55,12 @@ type runtimeConfig struct {
 }
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "--ssh" {
+		if err := runSSH(); err != nil {
+			log.Fatal("DNSTT SSH: ", err)
+		}
+		return
+	}
 	configPath := flag.String("config", "", "path to PingNG SoarDNS client JSON")
 	flag.Parse()
 	if *configPath == "" {
@@ -101,13 +107,13 @@ func main() {
 	client, err := soar.NewClient(soar.Config{
 		Zone: cfg.Zone, ServerKey: key, Resolvers: cfg.Resolvers, Discovery: discovery,
 		SafeQName: cfg.SafeQName, MaxQName: cfg.MaxQName,
-		Hold: time.Duration(cfg.HoldMs) * time.Millisecond,
+		Hold:        time.Duration(cfg.HoldMs) * time.Millisecond,
 		MaxInflight: cfg.MaxInflight, MaxPathWindow: cfg.MaxPathWindow,
 		MaxAnswer: cfg.MaxAnswer, StreamWindow: uint64(cfg.StreamWindowKB) * 1024,
 		SendBuffer: cfg.SendBufferKB * 1024, MaxStreams: cfg.MaxStreams,
 		SessionIdle: time.Duration(cfg.SessionIdleSeconds) * time.Second,
-		TCP: cfg.TCP,
-		Logger: slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo})),
+		TCP:         cfg.TCP,
+		Logger:      slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo})),
 	})
 	if err != nil {
 		fatal(fmt.Errorf("initialize SoarDNS client: %w", err))
@@ -282,7 +288,9 @@ func requireLoopback(address string) error {
 	return nil
 }
 
-func serveSocks(ctx context.Context, conn net.Conn, client *soar.Client) {
+func serveSocks(ctx context.Context, conn net.Conn, client interface {
+	DialContext(context.Context, string, string) (net.Conn, error)
+}) {
 	defer conn.Close()
 	_ = conn.SetDeadline(time.Now().Add(30 * time.Second))
 	reader := make([]byte, 2)
@@ -332,7 +340,7 @@ func serveSocks(ctx context.Context, conn net.Conn, client *soar.Client) {
 	cancel()
 	if err != nil {
 		writeSocksReply(conn, 5)
-	log.Printf("SoarDNS stream open failed: %v", err)
+		log.Printf("Tunnel stream open failed: %v", err)
 		return
 	}
 	defer remote.Close()
@@ -394,4 +402,3 @@ func fatal(err error) {
 	log.Printf("PingNG SoarDNS: %v", err)
 	os.Exit(1)
 }
-

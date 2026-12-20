@@ -105,7 +105,7 @@ class RkhVpnService : VpnService() {
         return when {
             lower.contains("storm") || lower.contains("dns") -> "stormdns"
             lower.contains("nipo") -> "nipo"
-            lower.contains("fragment") -> "fragment"
+            lower.contains("sni spoofing") || lower.contains("fragment") -> "fragment"
             lower.contains("desync") -> "desync"
             lower.contains("msp") || lower.contains("public") -> "msp"
             else -> "simple"
@@ -153,7 +153,7 @@ class RkhVpnService : VpnService() {
                     val preConnectReset = intent.getBooleanExtra(EXTRA_PRE_CONNECT_RESET, false)
                     val label = when (stopSource) {
                         "nipo" -> "NipoVPN"
-                        "fragment" -> "Fragment"
+                        "fragment" -> "SNI Spoofing"
                         "simple_serverless" -> "Simple ServerLess"
                         "simple" -> "Simple"
                         "desync" -> "Desync"
@@ -944,7 +944,7 @@ class RkhVpnService : VpnService() {
         }
 
         val simpleMode = name.startsWith("SIMORGH Simple")
-        val fragmentMode = name.startsWith("SIMORGH Fragment")
+        val fragmentMode = name.startsWith("SIMORGH SNI Spoofing")
         val desyncMode = !desyncProfile.isNullOrBlank() && !desyncProfile.equals("Off", ignoreCase = true)
         val cleanRaw = raw.replace("﻿", "").trim()
         val serverLessMode = simpleMode && cleanRaw.contains("Serverless", ignoreCase = true)
@@ -961,7 +961,7 @@ class RkhVpnService : VpnService() {
                 1001,
                 NotificationHelper.vpn(this, when {
                     name.startsWith("SIMORGH Simple") -> "SIMORGH Simple"
-                    name.startsWith("SIMORGH Fragment") -> "SIMORGH Fragment"
+                    name.startsWith("SIMORGH SNI Spoofing") -> "SIMORGH SNI Spoofing"
                     else -> "SIMORGH Private"
                 }, if (name.isBlank()) "Connecting" else "Connecting: $name", connected = true)
             )
@@ -1001,7 +1001,7 @@ class RkhVpnService : VpnService() {
 
                 applyTunnelAppPolicy(builder, when {
                     simpleMode -> "Simple"
-                    fragmentMode -> "Fragment"
+                    fragmentMode -> "SNI Spoofing"
                     desyncMode -> "desync"
                     else -> "VPN"
                 })
@@ -1015,9 +1015,9 @@ class RkhVpnService : VpnService() {
                     closeDetachedTunFd("simple-fragment-start-abort")
                     return@runCatching
                 }
-                // Simple/Fragment now use a detached Android TUN fd -> tun2proxy path.
+                // Simple/SNI Spoofing now use a detached Android TUN fd -> tun2proxy path.
                 // detachFd() is required for native TUN consumers to avoid Android fdsan/double-close aborts on disconnect.
-                log("Prepared detached Simple/Fragment TUN fd for tun2proxy JNI bridge: fd=$directTunFdNumber")
+                log("Prepared detached Simple/SNI Spoofing TUN fd for tun2proxy JNI bridge: fd=$directTunFdNumber")
 
                 val mgr = ProcessCoreManager(this)
                 core = mgr
@@ -1043,10 +1043,10 @@ class RkhVpnService : VpnService() {
                         runCatching { mgr.stop() }
                         return@runCatching
                     }
-                    log("About to start tun2proxy for ${if (serverLessMode) "Simple ServerLess" else if (fragmentMode) "Fragment" else "Simple"} • tunFd=$directTunFdNumber • socksPort=$socksPort")
+                    log("About to start tun2proxy for ${if (serverLessMode) "Simple ServerLess" else if (fragmentMode) "SNI Spoofing" else "Simple"} • tunFd=$directTunFdNumber • socksPort=$socksPort")
                     detachedTunFd = null
                     mgr.startTun2ProxyBridge(directTunFdNumber, socksPort, mtu = 1500)
-                    log("ServerLess/Fragment TUN fd ownership transferred to ProcessCore safe fd-close stop; native closeFdOnDrop=false • fd=$directTunFdNumber")
+                    log("ServerLess/SNI Spoofing TUN fd ownership transferred to ProcessCore safe fd-close stop; native closeFdOnDrop=false • fd=$directTunFdNumber")
                     if (!isCurrentLifecycle(generation)) {
                         log("ServerLess start aborted after tun2proxy because a newer start/stop was requested")
                         runCatching { mgr.stop() }
@@ -1066,10 +1066,10 @@ class RkhVpnService : VpnService() {
                         runCatching { mgr.stop() }
                         return@runCatching
                     }
-                    log("About to start tun2proxy for ${if (serverLessMode) "Simple ServerLess" else if (fragmentMode) "Fragment" else "Simple"} • tunFd=$directTunFdNumber • socksPort=$socksPort")
+                    log("About to start tun2proxy for ${if (serverLessMode) "Simple ServerLess" else if (fragmentMode) "SNI Spoofing" else "Simple"} • tunFd=$directTunFdNumber • socksPort=$socksPort")
                     detachedTunFd = null
                     mgr.startTun2ProxyBridge(directTunFdNumber, socksPort, mtu = 1500)
-                    log("Simple/Fragment TUN fd ownership transferred to ProcessCore safe fd-close stop; native closeFdOnDrop=false • fd=$directTunFdNumber")
+                    log("Simple/SNI Spoofing TUN fd ownership transferred to ProcessCore safe fd-close stop; native closeFdOnDrop=false • fd=$directTunFdNumber")
                     if (!isCurrentLifecycle(generation)) {
                         log("Simple normal start aborted after tun2proxy because a newer start/stop was requested")
                         runCatching { mgr.stop() }
@@ -1089,7 +1089,7 @@ class RkhVpnService : VpnService() {
                             1001,
                             NotificationHelper.vpn(this, when {
                             name.startsWith("SIMORGH Simple") -> "SIMORGH Simple"
-                            name.startsWith("SIMORGH Fragment") -> "SIMORGH Fragment"
+                            name.startsWith("SIMORGH SNI Spoofing") -> "SIMORGH SNI Spoofing"
                             else -> "SIMORGH Private"
                         }, "Start failed: ${e.message ?: e.javaClass.simpleName}", connected = false)
                         )
@@ -1098,9 +1098,9 @@ class RkhVpnService : VpnService() {
                         getSharedPreferences("simorgh_public_state", Context.MODE_PRIVATE or Context.MODE_MULTI_PROCESS).edit()
                             .putBoolean("fragmentConnecting", false)
                             .putBoolean("fragmentConnected", false)
-                            .putString("fragmentStatus", "Fragment start failed: ${e.message ?: e.javaClass.simpleName}")
-                            .putString("lastError", "Fragment start failed: ${e.message ?: e.javaClass.simpleName}")
-                            .putString("status", "Fragment start failed")
+                            .putString("fragmentStatus", "SNI Spoofing start failed: ${e.message ?: e.javaClass.simpleName}")
+                            .putString("lastError", "SNI Spoofing start failed: ${e.message ?: e.javaClass.simpleName}")
+                            .putString("status", "SNI Spoofing start failed")
                             .putString("activeMode", "idle")
                             .putLong("startedAt", 0L)
                             .commit()
@@ -1177,13 +1177,13 @@ class RkhVpnService : VpnService() {
                     )
                 }.onFailure { log("Simple connected notification update failed safely", it) }
             }
-            serverName.startsWith("SIMORGH Fragment") -> {
+            serverName.startsWith("SIMORGH SNI Spoofing") -> {
                 publicPrefs.edit()
                     .putBoolean("fragmentStartInProgress", false)
                     .putBoolean("fragmentConnecting", false)
                     .putBoolean("fragmentConnected", true)
-                    .putString("fragmentStatus", "Fragment Connected")
-                    .putString("status", "Fragment Connected")
+                    .putString("fragmentStatus", "SNI Spoofing Connected")
+                    .putString("status", "SNI Spoofing Connected")
                     .putString("activeMode", "fragment")
                     .putLong("startedAt", now)
                     .commit()
@@ -1195,7 +1195,7 @@ class RkhVpnService : VpnService() {
         val simpleMode = serverName.startsWith("SIMORGH Simple")
         val nipoMode = serverName.startsWith("SIMORGH NipoVPN")
         val stormDnsMode = serverName.startsWith("SIMORGH MasterDNS")
-        val fragmentMode = serverName.startsWith("SIMORGH Fragment")
+        val fragmentMode = serverName.startsWith("SIMORGH SNI Spoofing")
         val publicPrefs = if (simpleMode || nipoMode || stormDnsMode || fragmentMode) getSharedPreferences("simorgh_public_state", Context.MODE_PRIVATE or Context.MODE_MULTI_PROCESS) else null
         notificationThread = thread(name = "RKhVPN-notification-speed") {
             var lastRx = TrafficStats.getTotalRxBytes().coerceAtLeast(0L)
@@ -1246,8 +1246,8 @@ class RkhVpnService : VpnService() {
                             ?.putBoolean("fragmentConnected", true)
                             ?.putBoolean("fragmentConnecting", false)
                             ?.putString("activeMode", "fragment")
-                            ?.putString("status", "Fragment Connected")
-                            ?.putString("fragmentStatus", "Fragment Connected")
+                            ?.putString("status", "SNI Spoofing Connected")
+                            ?.putString("fragmentStatus", "SNI Spoofing Connected")
                             ?.commit()
                     } else if (stormDnsMode) {
                         publicPrefs?.edit()
@@ -1264,7 +1264,7 @@ class RkhVpnService : VpnService() {
                     }
                     startForeground(
                         1001,
-                        NotificationHelper.vpn(this, when { stormDnsMode -> "SIMORGH MasterDNS"; nipoMode -> "SIMORGH NipoVPN"; simpleMode -> "SIMORGH Simple"; fragmentMode -> "SIMORGH Fragment"; else -> "SIMORGH Private" }, notificationText, connected = true)
+                        NotificationHelper.vpn(this, when { stormDnsMode -> "SIMORGH MasterDNS"; nipoMode -> "SIMORGH NipoVPN"; simpleMode -> "SIMORGH Simple"; fragmentMode -> "SIMORGH SNI Spoofing"; else -> "SIMORGH Private" }, notificationText, connected = true)
                     )
                 } catch (_: Throwable) {
                     // Keep VPN alive even if notification update fails.
@@ -1349,8 +1349,8 @@ class RkhVpnService : VpnService() {
             publicPrefsForNipo.edit()
                 .putBoolean("fragmentConnecting", false)
                 .putBoolean("fragmentConnected", false)
-                .putString("fragmentStatus", "Fragment disconnected")
-                .putString("status", "Fragment disconnected")
+                .putString("fragmentStatus", "SNI Spoofing disconnected")
+                .putString("status", "SNI Spoofing disconnected")
                 .putString("activeMode", "idle")
                 .putLong("downloadKbps", 0L)
                 .putLong("uploadKbps", 0L)
