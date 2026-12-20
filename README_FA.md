@@ -1,148 +1,72 @@
-# 🐦‍🔥 سیمورغ VPN
+<div align="center" dir="ltr">
 
-**SIMORGH VPN** یک کلاینت چندموتوره‌ی VPN برای اندروید است که برای اتصال عادی، شبکه‌های محدود، شرایط اینترانت ملی ایران، اختلال یا قطعی اینترنت بین‌الملل، موتور RKh-MSP، کانفیگ‌های XRAY، حالت Fragment، پروفایل‌های NipoVPN و DNS/MasterDNS طراحی شده است.
+<h1>SIMORGH VPN</h1>
 
----
+**3.0.0 · Aurora Glass**
 
-## ⚠️ حمایت مالی
+![Android 10+](https://img.shields.io/badge/Android-10%2B-176B51) ![ABI arm64-v8a](https://img.shields.io/badge/ABI-arm64--v8a-35445C) ![Xray](https://img.shields.io/badge/Xray-26.12.15-26569C) ![NipoVPN](https://img.shields.io/badge/NipoVPN-3.2.0-6947A5)
 
-TRON:
+[English](README.md) · [فارسی](README_FA.md) · [Telegram](https://t.me/pingplas_channel)
 
-```text
-TUnX9wBWzhD2AK9GqB9FJekKaxCvYJNh18
-```
-https://nowpayments.io/donation/pingplas
+</div>
 
-این README بر اساس آخرین نسخه‌ی پروژه نوشته شده است:
+<div dir="rtl" align="right">
 
-```text
-Version Name: 1.2.1
-Version Code: 1202
-Application ID: com.rkh.simorgh
-Minimum SDK: 29
-Target SDK: 36
-```
+**سیمورغ** یک کلاینت VPN اندروید با ۹ روش اتصال است. برای تست کانفیگ‌های اشتراک از **Free V2Ray**، برای مقایسهٔ مسیرهای شبکه از **MSP** و برای اتصال به سرور شخصی از موتور سازگار با پروفایل خود استفاده کنید.
 
-> ⚠️ نکته مهم: اگر هیچ شبکه‌ی فعالی وجود نداشته باشد، هیچ برنامه‌ای نمی‌تواند اتصال برقرار کند. اما وقتی اینترانت ملی، شبکه داخلی یا مسیرهای داخلی هنوز در دسترس باشند و اینترنت بین‌الملل مسدود یا شدیداً محدود شده باشد، بخش **MSP** برای اسکن مسیرها، پیدا کردن IPهای سالم و ساخت مسیر اتصال طراحی شده است.
+## شروع سریع
 
----
+۱. فایل APK نسخهٔ منتشرشده را روی دستگاه مجهز به پردازندهٔ ARM64 با اندروید ۱۰ یا بالاتر نصب کنید.
 
-## ✨ نمای کلی سریع
+۲. در بخش **Free V2Ray** روی **Update** بزنید. با **Ping All** کانفیگ‌ها را آزمایش کنید و یکی از موارد پاسخ‌گو را انتخاب کنید.
 
-SIMORGH پنج صفحه‌ی اصلی دارد:
+۳. روی **Connect** بزنید و درخواست مجوز VPN اندروید را تأیید کنید. پیش از تغییر موتور، اتصال فعلی را قطع کنید.
 
-| صفحه | کاربرد اصلی |
-|---|---|
-| 🛰️ **MSP** | موتور RKh-MSP، شرایط اینترانت ملی ایران، قطعی اینترنت بین‌الملل، اسکن IP، حالت Proxy/VPN و CF Config |
-| 🚀 **Simple** | اتصال سریع یک‌کلیکی با کانفیگ‌های XRAY |
-| 🧩 **Fragment** | بازیابی Dirty IP کلادفلر با تبدیل VLESS/Trojan به JSON نهایی، Address override و Ping واقعی با Xray |
-| 🟣 **NipoVPN** | پشتیبانی از پروفایل‌های `nipovpn://` با هسته‌ی NipoVPN |
-| 🧠 **DNS (MasterDNS)** | مدیریت مسیرهای DNS، پروفایل‌های MasterDNS، پروفایل‌های Resolver، لاگ‌ها و SOCKS bridge |
+> اتصال به یک مسیر شبکهٔ فعال نیاز دارد. پینگ موفق به‌تنهایی دسترسی به همهٔ مقصدها را تضمین نمی‌کند.
 
----
+## روش‌های اتصال
 
-## 🔥 قابلیت‌های اصلی نسخه 1.2.1
+| بخش | گزینه‌های اتصال |
+| --- | --- |
+| 🌐 Core Tunnels | MSP · Free V2Ray · ServerLess |
+| 🛡️ DPI Bypass & Obfuscation | SNI Spoofing · Desync · NipoVPN |
+| 📡 DNS Engines | DNSTT SSH · SoarDNS · MasterDNS |
 
-- 🛰️ حالت **MSP** برای شرایط اینترانت ملی ایران و اختلال/قطعی اینترنت بین‌الملل
-- 🚀 اتصال سریع از طریق صفحه **Simple**
-- 🧩 حالت **Fragment** برای Cloudflare Dirty IP Recovery
-- 🔁 تبدیل خودکار لینک‌های `vless://` و `trojan://` به JSON معتبر Xray
-- 🧱 تزریق خودکار تنظیمات Fragment/finalmask به JSON نهایی
-- ✏️ قابلیت ویرایش پارامترهای Fragment شامل `packets`، `lengths`، `delays` و `maxSplit`
-- 🌐 فیلد **Address** در Fragment برای جایگزینی address خروجی داخل JSON نهایی
-- 📡 Ping واقعی Fragment با Xray بر اساس JSON نهایی
-- 🟣 پشتیبانی کامل از **NipoVPN**
-- 🧠 پشتیبانی از **DNS (MasterDNS)**
-- 📥 وارد کردن پروفایل `nipovpn://`
-- 🧾 ذخیره، انتخاب، ویرایش، حذف و خروجی گرفتن از پروفایل‌های NipoVPN
-- 📡 Ping واقعی Xray برای کانفیگ‌های Simple
-- 🧪 اعتبارسنجی پایدار **3x Xray Ping**
-- 🧯 محافظ کرش برای Ping All، اسکن Ping پس‌زمینه و Connect Scan
-- 🧹 دکمه **Clear Cache** بدون حذف کانفیگ‌ها
-- 📶 دکمه **Ping All** برای کانفیگ‌های Simple
-- 🇮🇷 حالت **ServerLess (Patterniha)🇮🇷 / IRAN IPS**
-- 🌐 Google DNS برای حالت Simple Normal
-- 🧠 کش سلامت و latency
-- 📶 تازه‌سازی Ping در پس‌زمینه بعد از اتصال
-- 🔎 اسکن IP بر اساس ISP و SNI
-- 🧱 حالت MSP Proxy و MSP VPN
-- 🔌 پشتیبانی از پراکسی داخلی SOCKS5 و HTTP
-- ☁️ **CF Config** برای VLESS WS TLS
-- 🧹 دکمه **Clear IPs** داخل کارت MSP Route
-- 🧭 انتخاب Routing Strategy
-- 📊 نمایش زنده سرعت دانلود/آپلود
-- 🛡️ خود برنامه SIMORGH از تونل VPN خودش خارج می‌شود تا loop ایجاد نشود و اسکن دقیق‌تر انجام شود.
+- با دکمهٔ خورشید و ماه در بالای صفحه بین حالت روشن و تاریک جابه‌جا شوید. برنامه انتخابتان را برای اجرای بعدی ذخیره می‌کند.
+- لینک کانال تلگرام در پایین صفحهٔ اصلی، زیر شمارهٔ نسخه قرار گرفته است.
 
----
+## 🛡️ از Fragment به SNI Spoofing
 
-# 📱 صفحات اصلی برنامه
+نام، آدرس و کانفیگ پروفایل‌های قبلی حفظ می‌شوند. تنظیمات قدیمی Fragment کنار گذاشته می‌شوند و برای هر پروفایل می‌توانید دامنهٔ SNI، مقدار TTL و متن کامل `dialMode` را جداگانه تغییر دهید.
 
-## 1. 🚀 Simple
+- **Profiles** برای افزودن، انتخاب، ویرایش، حذف و تست پینگ پروفایل‌هاست. برای تغییر نام هم از همان فیلد **Profile Name** استفاده کنید.
+- **Settings** امکان انتخاب TTL خودکار یا دستی از ۱ تا ۲۵۵، ویرایش مستقیم `dialMode` و بازگشت به مقدار پیش‌فرض را فراهم می‌کند.
+- تست پینگ از مسیر Xray همان پروفایل انجام می‌شود. در صورت شکست، پینگ مستقیم سرور به‌جای نتیجهٔ تونل نمایش داده نمی‌شود.
 
-صفحه **Simple** برای اتصال سریع با کانفیگ‌های XRAY طراحی شده است.
+> 💡 اگر از نسخهٔ ۲.۰.۱ ارتقا می‌دهید، پینگ پروفایل‌های قبلی را دوباره بگیرید. این بخش برای اتصال‌های TCP با TLS یا REALITY طراحی شده است.
 
-کاربر نیاز ندارد تنظیمات پیچیده را مدیریت کند. برنامه کانفیگ‌ها را از سیستم داخلی دریافت می‌کند، آن‌ها را تست می‌کند و به یک کانفیگ سالم و قابل دسترس وصل می‌شود.
+## 📡 دو گزینهٔ جدید در DNS Engines
 
-### قابلیت‌های Simple
+**DNSTT SSH** از UDP، DoH و DoT برای ارتباط DNS پشتیبانی می‌کند. با زدن **Connect**، برنامه مقادیر فعلی فرم را ذخیره می‌کند. رمز SSH با Android Keystore رمزگذاری می‌شود.
 
-- اتصال یک‌کلیکی
-- منبع داخلی کانفیگ‌ها
-- دکمه **Update**
-- دکمه **Clear Cache**
-- نمایش تعداد کانفیگ‌ها
-- نمایش کانفیگ انتخاب‌شده
-- نمایش Ping
-- تایمر اتصال
-- باز شدن لیست کانفیگ‌ها با لمس بخش Config
-- دکمه **Ping All**
-- اتصال به یک کانفیگ مشخص از لیست
-- پشتیبانی از ServerLess
-- اسکن پایدار و واقعی Xray Ping
+> 🔑 سرور DNSTT باید به SSH متصل باشد. کلید میزبان SSH در اولین اتصال موفق ثبت می‌شود و در اتصال‌های بعدی بررسی خواهد شد. نیازی به وارد کردن دستی اثر انگشت نیست.
 
-### منبع کانفیگ Simple
+**SoarDNS** تنظیمات اصلی دامنه، کلید عمومی سرور و فهرست DNSها را از **Advance Settings** جدا می‌کند. این بخش ۱۱ گزینه دارد که شامل چهار حالت TCP، اندازهٔ درخواست و پاسخ، تعداد درخواست‌ها و جریان‌های هم‌زمان، بافرها و زمان انتظار است. با **Reset to defaults** می‌توانید مقادیر پیش‌فرض را برگردانید.
 
-در صفحه Simple، کانفیگ‌های XRAY از طریق سیستم داخلی برنامه دریافت و مدیریت می‌شوند.
+در هر دو صفحه، **Log** مستقل از تنظیمات باز می‌شود. دکمهٔ اتصال هنگام شروع **Cancel** و پس از اتصال **Disconnect** را نشان می‌دهد. برنامه وضعیت را مستقیماً از سرویس VPN می‌گیرد تا پس از قطع ناگهانی، دکمه در وضعیت قبلی نماند.
 
-### حالت Simple Normal
+## ⚙️ هسته‌ها و سازگاری کانفیگ‌ها
 
-در حالت Normal، بخش Simple از کانفیگ‌های XRAY دریافت‌شده استفاده می‌کند.
+- **Xray** از نسخهٔ `26.6.27` به `26.12.15` ارتقا یافت. پینگ و اتصال Free V2Ray اکنون تنظیمات قدیمی VLESS، VMess، Trojan، Shadowsocks، SOCKS و HTTP را به قالب جدید هسته تبدیل می‌کنند.
+- **ServerLess** اکنون دستهٔ `CATEGORY-AI-RU` را در GeoSite دارد. نبود این دسته باعث می‌شد بعضی کانفیگ‌ها پیش از باز شدن پورت محلی متوقف شوند.
+- **NipoVPN** به نسخهٔ `3.2.0` ارتقا یافت. گزینهٔ AES به پروفایل‌ها اضافه شد و ساختار YAML به‌روز شد. مقدار AES را با تنظیمات سرور هماهنگ کنید.
 
-ویژگی‌های حالت Normal:
+## راهنمای پروفایل‌ها
 
-- دریافت کانفیگ‌ها از منبع داخلی
-- تست کانفیگ‌ها با Xray Ping
-- اتصال به اولین کانفیگ قابل دسترس
-- ادامه اسکن بعد از اتصال
-- استفاده از Google DNS:
+حالت **ServerLess** از کانفیگ داخلی برنامه استفاده می‌کند. گزینهٔ **Desync** در گروه **DPI Bypass & Obfuscation** قرار دارد. برای **NipoVPN** لینک `nipovpn://` را وارد کنید و پیش از اتصال، آدرس سرور، پورت و گزینهٔ AES را بررسی کنید.
 
-```text
-8.8.8.8
-8.8.4.4
-```
-
-### حالت Simple ServerLess
-
-بخش Simple دارای گزینه **ServerLess** است.
-
-نام نمایشی:
-
-```text
-ServerLess(Patterniha) 🇮🇷
-IRAN IPS
-```
-
-کاربرد ServerLess:
-
-- طراحی‌شده برای مسیرهای خاص مرتبط با ایران
-- استفاده از کانفیگ داخلی ServerLess
-- اجرای Xray با ساختار سازگار با TUN/tun2socks
-- مناسب زمانی که کانفیگ ServerLess بهتر از کانفیگ‌های عادی کار می‌کند
-
-> ServerLess معمولاً یک کانفیگ دارد و برای اتصال مستقیم ServerLess طراحی شده است.
-
----
-
-## 2. 🛰️ MSP
+<details dir="rtl">
+<summary><strong>MSP</strong></summary>
 
 صفحه **MSP** بخش اصلی برای شرایط خاص شبکه ایران است.
 
@@ -179,10 +103,14 @@ IRAN IPS
 
 پورت‌ها:
 
+<div dir="ltr" align="left">
+
 ```text
 SOCKS5: 127.0.0.1:9990
 HTTP:   127.0.0.1:9991
 ```
+
+</div>
 
 Proxy Mode مناسب است برای:
 
@@ -197,6 +125,8 @@ Proxy Mode مناسب است برای:
 
 جریان کلی:
 
+<div dir="ltr" align="left">
+
 ```text
 Android TUN
    ↓
@@ -208,6 +138,8 @@ Local RKh-MSP Proxy
    ↓
 Clean IP Pool
 ```
+
+</div>
 
 VPN Mode مناسب است برای:
 
@@ -226,9 +158,13 @@ VPN Mode مناسب است برای:
 
 پیش‌فرض:
 
+<div dir="ltr" align="left">
+
 ```text
 AbrArvan CDN and IaaS
 ```
+
+</div>
 
 #### SNI
 
@@ -236,9 +172,13 @@ AbrArvan CDN and IaaS
 
 پیش‌فرض:
 
+<div dir="ltr" align="left">
+
 ```text
 chatgpt.com
 ```
+
+</div>
 
 #### Manual IP
 
@@ -261,9 +201,13 @@ chatgpt.com
 
 حداکثر پیش‌فرض:
 
+<div dir="ltr" align="left">
+
 ```text
 33000
 ```
+
+</div>
 
 #### Proxy
 
@@ -285,79 +229,51 @@ chatgpt.com
 | Lowest Latency | انتخاب مسیر با کمترین latency |
 | Hybrid Score | ترکیب کیفیت، latency و خطا برای انتخاب بهتر |
 
----
+</details>
 
-## 3. 🧩 Fragment
+<details dir="rtl">
+<summary><strong>CF Config</strong></summary>
 
-صفحه **Fragment** برای Cloudflare Dirty IP Recovery با استفاده از کانفیگ‌های ساده VLESS یا Trojan طراحی شده است.
+**CF Config** داخل صفحه MSP قرار دارد.
 
-کاربر می‌تواند یک لینک ساده `vless://` یا `trojan://` وارد کند. SIMORGH آن را به JSON معتبر Xray تبدیل می‌کند، Address اختیاری را اعمال می‌کند، تنظیمات Fragment/finalmask را اضافه می‌کند، JSON نهایی را اعتبارسنجی می‌کند و سپس Xray را با همان کانفیگ اجرا می‌کند.
+این بخش برای کانفیگ‌های Cloudflare VLESS WS TLS طراحی شده است.
 
-زیرعنوان نمایشی:
+عنوان نمایشی:
 
-```text
-Cloudflare Dirty IP Recovery
-```
-
-### قابلیت‌های Fragment
-
-- تب اختصاصی **Fragment**
-- پشتیبانی از لینک‌های ساده `vless://`
-- پشتیبانی از لینک‌های ساده `trojan://`
-- تبدیل لینک VLESS/Trojan به JSON معتبر Xray
-- افزودن تنظیمات Fragment/finalmask به JSON نهایی
-- جلوگیری از خراب شدن JSON با ساختاردهی JSON به جای اتصال متنی
-- فیلد Address برای جایگزینی address خروجی داخل JSON نهایی
-- نمایش Effective Address از روی JSON ساخته‌شده
-- نمایش Ping
-- Ping واقعی با Xray بر اساس JSON نهایی
-- دکمه بزرگ Connect/Disconnect
-- نمایش وضعیت اتصال Fragment در هدر
-- پنل مخفی/قابل باز شدن **Fragment Setting**
-- پارامترهای قابل ویرایش Fragment
-
-### پارامترهای قابل ویرایش Fragment
-
-داخل **Fragment Setting** این مقدارها قابل ویرایش هستند:
-
-- `packets`
-- `lengths`
-- `delays`
-- `maxSplit`
-
-### رفتار JSON نهایی در Fragment
-
-حالت Fragment کانفیگ نهایی Xray را به این ترتیب می‌سازد:
+<div dir="ltr" align="left">
 
 ```text
-VLESS/Trojan link
-   ↓
-Convert to valid Xray JSON
-   ↓
-Apply Address override if provided
-   ↓
-Inject Fragment/finalmask settings
-   ↓
-Validate final JSON
-   ↓
-Run Xray
+CF Config
+Cloudflare VLESS WS TLS Config
 ```
 
-### Ping در Fragment
+</div>
 
-دکمه **Ping** لینک خام VLESS/Trojan را مستقیم تست نمی‌کند.
+### قابلیت‌های CF Config
 
-SIMORGH ابتدا JSON نهایی را می‌سازد، یک پردازش موقت Xray با همان JSON اجرا می‌کند، ترافیک تست را از داخل Xray عبور می‌دهد و latency نهایی مسیر را نمایش می‌دهد.
+- فعال/غیرفعال کردن CF Config
+- وارد کردن کانفیگ VLESS
+- استفاده از IPهای سالم حاصل از اسکن MSP
+- تست latency برای IPها
+- دکمه **Latency All**
+- دکمه **Connect**
+- مرتب‌سازی بر اساس latency
+- جایگزینی فقط address کانفیگ VLESS با IP انتخاب‌شده
 
----
+> در CF Config فقط address کانفیگ VLESS با IP سالم جایگزین می‌شود. SNI، Host و Path از کانفیگ اصلی باقی می‌مانند.
 
-## 4. 🟣 NipoVPN
+</details>
+
+<details dir="rtl">
+<summary><strong>NipoVPN</strong></summary>
 
 صفحه **NipoVPN** از پروفایل‌های `nipovpn://` و اتصال Native NipoVPN پشتیبانی می‌کند.
 
 هسته NipoVPN داخل برنامه قرار دارد و کانفیگ پیش‌فرض آن داخل SIMORGH مدیریت می‌شود.
 
 ### جریان ترافیک NipoVPN
+
+<div dir="ltr" align="left">
 
 ```text
 Android VPN TUN
@@ -371,17 +287,27 @@ Xray SOCKS outbound
 NipoVPN SOCKS5 Agent
 ```
 
+</div>
+
 پورت داخلی NipoVPN:
+
+<div dir="ltr" align="left">
 
 ```text
 127.0.0.1:9992
 ```
 
+</div>
+
 نمایش در UI:
+
+<div dir="ltr" align="left">
 
 ```text
 SOCKS5 9992 → XRAY
 ```
+
+</div>
 
 ### قابلیت‌های NipoVPN
 
@@ -429,13 +355,13 @@ SOCKS5 9992 → XRAY
 - HTTP Version
 - User Agent
 
----
+</details>
 
-## 5. 🧠 DNS (MasterDNS)
+<details dir="rtl">
+<summary><strong>MasterDNS</strong></summary>
 
 صفحه **DNS (MasterDNS)** برای مدیریت DNS، پروفایل‌های MasterDNS و Resolver طراحی شده است.
 
-این بخش برای زمانی مناسب است که نیاز دارید رفتار DNS، انتخاب Resolver، DNS Bridge یا مسیرهای مرتبط با DNS را جدا از MSP، Simple، Fragment و NipoVPN کنترل کنید.
 
 ### قابلیت‌های DNS (MasterDNS)
 
@@ -466,430 +392,30 @@ MasterDNS به عنوان یک حالت کمکی برای تست و مدیریت
 - استفاده از DNS Bridge با مسیر SOCKS محلی
 - عیب‌یابی مشکلات مرتبط با DNS
 
----
+</details>
 
-# ☁️ CF Config
+## عیب‌یابی
 
-**CF Config** داخل صفحه MSP قرار دارد.
+- **هیچ کانفیگی پینگ نمی‌دهد** — اشتراک را به‌روز کنید، حافظهٔ موقت پینگ را پاک کنید و دوباره **Ping All** را بزنید.
+- **اتصال DNS برقرار نمی‌شود** — پس از تلاش برای اتصال، **Log** را باز کنید. دامنه، نشانی DNS و کلید سرور را با تنظیمات سرور تطبیق دهید.
+- **گزارش مشکل** — نسخهٔ برنامه، نسخهٔ اندروید، نام موتور و متن خطا را بنویسید. پیش از انتشار لاگ، رمزها، کلیدهای خصوصی و لینک‌های اشتراک را حذف کنید.
 
-این بخش برای کانفیگ‌های Cloudflare VLESS WS TLS طراحی شده است.
+## مجوزها
 
-عنوان نمایشی:
+سیمورغ برای آزمودن مسیرها به اینترنت و وضعیت شبکه، برای هدایت ترافیک به مجوز VPN اندروید و برای حفظ اتصال به سرویس پیش‌زمینه نیاز دارد.
 
-```text
-CF Config
-Cloudflare VLESS WS TLS Config
-```
+## توسعه و حمایت
 
-### قابلیت‌های CF Config
+توسعه‌دهنده **RKh** · [کانال تلگرام](https://t.me/pingplas_channel) · [حمایت مالی از طریق NOWPayments](https://nowpayments.io/donation/pingplas)
 
-- فعال/غیرفعال کردن CF Config
-- وارد کردن کانفیگ VLESS
-- استفاده از IPهای سالم حاصل از اسکن MSP
-- تست latency برای IPها
-- دکمه **Latency All**
-- دکمه **Connect**
-- مرتب‌سازی بر اساس latency
-- جایگزینی فقط address کانفیگ VLESS با IP انتخاب‌شده
+نشانی کیف پول ترون
 
-> در CF Config فقط address کانفیگ VLESS با IP سالم جایگزین می‌شود. SNI، Host و Path از کانفیگ اصلی باقی می‌مانند.
+<div dir="ltr">
 
----
+`TUnX9wBWzhD2AK9GqB9FJekKaxCvYJNh18`
 
-# 📊 Live Speed
+</div>
 
-SIMORGH سرعت ترافیک را به صورت زنده نمایش می‌دهد:
+هنگام استفاده از سیمورغ، قوانین محل زندگی خود را رعایت کنید.
 
-```text
-↓ Download
-↑ Upload
-```
-
-این بخش در موارد زیر استفاده می‌شود:
-
-- Simple XRAY
-- MSP VPN / Proxy
-- Fragment
-- NipoVPN
-- DNS (MasterDNS)
-
----
-
-# 🧪 بهبودهای پایداری Simple
-
-برای پایداری بهتر Simple، این موارد در برنامه اعمال شده‌اند:
-
-- محافظ کرش برای **Ping All**
-- محافظ کرش برای Ping پس‌زمینه
-- محافظ کرش برای Connect Scan
-- کاهش concurrency در 3x Xray Ping برای جلوگیری از فشار native process/OOM
-- Timeout برای هر تست 3x Xray Ping
-- لغو Ping پس‌زمینه قبلی قبل از شروع Connect Scan جدید
-- محافظ نوشتن latency-cache
-- محافظ ارسال worker channel
-- مدیریت امن‌تر state اتصال/قطع اتصال Simple
-- محافظ کرش Disconnect در ServerLess
-
----
-
-# 📘 روش استفاده
-
-## 🚀 روش استفاده از Simple
-
-1. برنامه را باز کنید.
-2. وارد تب **Simple** شوید.
-3. اگر اولین اجراست، روی **Update** بزنید.
-4. روی بخش **Config** بزنید تا لیست کانفیگ باز شود.
-5. روی **Ping All** بزنید تا همه کانفیگ‌ها تست شوند.
-6. روی دکمه بزرگ Connect بزنید.
-7. برنامه کانفیگ‌ها را با Xray Ping واقعی تست می‌کند.
-8. اولین کانفیگ قابل دسترس انتخاب می‌شود.
-9. بعد از اتصال، اسکن پس‌زمینه ادامه پیدا می‌کند.
-
-### استفاده از Clear Cache در Simple
-
-وقتی نتیجه Ping اشتباه به نظر می‌رسد یا کانفیگ Ping دارد ولی وصل نمی‌شود:
-
-1. روی **Clear Cache** بزنید.
-2. فقط حافظه سلامت و Ping پاک می‌شود.
-3. کانفیگ‌ها حذف نمی‌شوند.
-4. دوباره Ping All یا Connect را اجرا کنید.
-
----
-
-## 🇮🇷 روش استفاده از ServerLess در Simple
-
-1. وارد تب **Simple** شوید.
-2. **ServerLess** را روشن کنید.
-3. `IRAN IPS` نمایش داده می‌شود.
-4. روی Connect بزنید.
-5. برنامه کانفیگ داخلی ServerLess را اجرا می‌کند.
-
-> ServerLess معمولاً یک کانفیگ دارد و برای اتصال مستقیم ServerLess طراحی شده است.
-
----
-
-## 🧩 روش استفاده از Fragment
-
-1. وارد تب **Fragment** شوید.
-2. یک کانفیگ `vless://` یا `trojan://` وارد کنید.
-3. در صورت نیاز، IP یا دامنه را در فیلد **Address** وارد کنید.
-4. روی **Ping** بزنید تا JSON نهایی از داخل Xray تست شود.
-5. فقط اگر می‌خواهید مقدارهای Fragment را تغییر دهید، **Fragment Setting** را باز کنید.
-6. روی دکمه بزرگ Connect بزنید.
-7. برنامه کانفیگ را تبدیل می‌کند، تنظیمات Fragment/finalmask را اضافه می‌کند، JSON نهایی را اعتبارسنجی می‌کند و Xray را اجرا می‌کند.
-8. در هدر باید این وضعیت نمایش داده شود:
-
-```text
-Fragment Connected
-```
-
----
-
-## 🛰️ روش استفاده از MSP در شرایط اینترانت ملی یا قطعی اینترنت بین‌الملل
-
-از این روش زمانی استفاده کنید که اینترنت بین‌الملل مسدود یا شدیداً محدود شده اما اینترانت ملی یا شبکه داخلی هنوز در دسترس است.
-
-1. وارد تب **MSP** شوید.
-2. Settings را باز کنید.
-3. از بخش **ISP** یک ISP انتخاب کنید.
-4. از بخش **SNI** یک یا چند مقدار انتخاب کنید.
-5. در صورت نیاز، IP دستی در بخش **Manual** وارد کنید.
-6. سرعت اسکن را از بخش **Scan** انتخاب کنید.
-7. پروتکل پراکسی را از بخش **Proxy** انتخاب کنید:
-   - SOCKS5 برای `127.0.0.1:9990`
-   - HTTP برای `127.0.0.1:9991`
-8. اگر فقط پراکسی محلی می‌خواهید، **Proxy Mode** را انتخاب کنید.
-9. اگر تونل کامل گوشی را می‌خواهید، **VPN Mode** را انتخاب کنید.
-10. روی دکمه بزرگ Connect بزنید.
-11. برنامه شروع به اسکن می‌کند.
-12. اولین IP سالم به مسیر اضافه می‌شود.
-13. اسکن در پس‌زمینه ادامه پیدا می‌کند.
-14. برای تغییر مسیر از **Next IP** استفاده کنید.
-
----
-
-## 🔌 روش استفاده از Proxy Mode با v2rayNG
-
-1. در SIMORGH وارد **MSP** شوید.
-2. حالت **Proxy** را انتخاب کنید.
-3. در Settings > Proxy یکی از موارد زیر را انتخاب کنید:
-   - SOCKS5
-   - HTTP
-4. روی Connect بزنید.
-5. در v2rayNG یک پراکسی محلی بسازید:
-
-```text
-SOCKS5: 127.0.0.1:9990
-HTTP:   127.0.0.1:9991
-```
-
-6. اگر v2rayNG با این پراکسی کار کرد، مسیر RKh-MSP و IP pool درست کار می‌کنند.
-
----
-
-## 🟣 روش استفاده از NipoVPN
-
-1. وارد تب **NipoVPN** شوید.
-2. لینک پروفایل خود را در فیلد وارد کنید:
-
-```text
-nipovpn://
-```
-
-3. روی **Add Profile** بزنید.
-4. روی **Show Profiles** بزنید.
-5. پروفایل مورد نظر را انتخاب کنید.
-6. برای ویرایش روی آیکن مداد `✎` بزنید.
-7. برای خروجی/کپی پروفایل روی آیکن کپی `⧉` بزنید.
-8. برای تست سرور روی **Test** بزنید.
-9. اگر فیلدها را تغییر دادید، روی **Save Profile** بزنید.
-10. روی Connect بزنید.
-11. وضعیت باید به این شکل شود:
-
-```text
-NipoVPN connected
-```
-
----
-
-## 🧠 روش استفاده از DNS (MasterDNS)
-
-1. وارد تب **DNS** شوید.
-2. یک پروفایل MasterDNS انتخاب یا ایجاد کنید.
-3. در صورت نیاز لیست Resolver وارد یا انتخاب کنید.
-4. بعد از تغییر مقدارها، پروفایل را ذخیره کنید.
-5. روی Connect بزنید.
-6. با **Refresh Logs** وضعیت runtime را بررسی کنید.
-7. برای پاک کردن نمای لاگ از **Clear Logs** استفاده کنید.
-8. بعد از پایان تست DNS/MasterDNS، Disconnect کنید.
-
----
-
-## ☁️ روش استفاده از CF Config
-
-1. ابتدا MSP scanning را اجرا کنید تا IPهای سالم در دسترس باشند.
-2. بخش **CF Config** را باز کنید.
-3. CF Config را فعال کنید.
-4. کانفیگ VLESS WS TLS خود را وارد کنید.
-5. روی **Latency All** بزنید.
-6. IP با latency بهتر را انتخاب کنید.
-7. روی **Connect** بزنید.
-
-> فقط address کانفیگ VLESS با IP سالم جایگزین می‌شود. SNI، Host و Path تغییر نمی‌کنند.
-
----
-
-# 🛠️ عیب‌یابی
-
-## Simple وصل نمی‌شود
-
-- روی Update بزنید
-- روی Ping All بزنید
-- روی Clear Cache بزنید
-- دوباره Connect را امتحان کنید
-- ServerLess را روشن/خاموش تست کنید
-
-## ServerLess وصل نمی‌شود
-
-- ServerLess را خاموش و روشن کنید
-- Clear Cache بزنید
-- دوباره Connect را اجرا کنید
-- توجه کنید که ServerLess معمولاً یک کانفیگ دارد
-
-## Fragment وصل نمی‌شود
-
-- مطمئن شوید کانفیگ با `vless://` یا `trojan://` شروع می‌شود
-- اگر Address را override کرده‌اید، مقدار آن را بررسی کنید
-- ابتدا Ping بگیرید تا JSON نهایی تست شود
-- اگر مقدارهای Fragment را تغییر داده‌اید، آن‌ها را Reset کنید
-- IP یا دامنه دیگری در Address تست کنید
-- Disconnect و دوباره Connect کنید
-
-## MSP در شرایط اینترانت ملی کار نمی‌کند
-
-- ISP را تغییر دهید
-- SNI را تغییر دهید
-- IP دستی تست کنید
-- سرعت اسکن را تغییر دهید
-- Proxy Mode را جداگانه با v2rayNG تست کنید
-- Routing Strategy را تغییر دهید
-- IPهای ذخیره‌شده را پاک کنید و دوباره اسکن کنید
-
-## NipoVPN وصل نمی‌شود
-
-- مطمئن شوید لینک با `nipovpn://` شروع می‌شود
-- روی Add Profile بزنید
-- پروفایل را انتخاب کنید
-- Server IP و Server Port را بررسی کنید
-- Test بزنید
-- Save Profile بزنید
-- دوباره Connect کنید
-
-## DNS (MasterDNS) وصل نمی‌شود
-
-- پروفایل MasterDNS انتخاب‌شده را بررسی کنید
-- پروفایل Resolver را بررسی کنید
-- لاگ‌ها را Refresh کنید و آخرین خطا را ببینید
-- Resolver دیگری تست کنید
-- لاگ‌ها را Clear کنید و دوباره Connect بزنید
-- اگر runtime گیر کرده، Disconnect و دوباره Start کنید
-
-## CF Config کار نمی‌کند
-
-- ابتدا MSP scanning را اجرا کنید تا IPهای سالم در دسترس باشند
-- مطمئن شوید کانفیگ با `vless://` شروع می‌شود
-- روی Latency All بزنید
-- IP سالم‌تری انتخاب کنید
-- SNI / Host / Path کانفیگ اصلی را بررسی کنید
-
----
-
-# 🧱 ساختار فنی
-
-## داده‌های داخلی مهم
-
-SIMORGH داده‌های مورد نیاز اسکن IP، SNI، ServerLess و NipoVPN را داخل برنامه مدیریت می‌کند، بنابراین مسیر فایل‌های سورس در این README نمایش داده نشده است.
-
-## جریان‌های ترافیک
-
-### Simple Normal
-
-```text
-Android TUN
-   ↓
-tun2socks
-   ↓
-Xray SOCKS
-   ↓
-Selected XRAY Config
-```
-
-### Simple ServerLess
-
-```text
-Android TUN
-   ↓
-tun2socks
-   ↓
-Xray mixed inbound
-   ↓
-ServerLess routing
-```
-
-### Fragment
-
-```text
-VLESS / Trojan link
-   ↓
-Generated Xray JSON
-   ↓
-Address override
-   ↓
-Fragment/finalmask settings
-   ↓
-Xray
-   ↓
-Android TUN / tun2socks
-```
-
-### MSP VPN Mode
-
-```text
-Android TUN
-   ↓
-tun2socks
-   ↓
-Xray
-   ↓
-RKh-MSP Local Proxy
-   ↓
-Clean IP Pool
-```
-
-### MSP Proxy Mode
-
-```text
-Local App / v2rayNG
-   ↓
-127.0.0.1:9990 SOCKS5
-or
-127.0.0.1:9991 HTTP
-   ↓
-RKh-MSP Clean IP Pool
-```
-
-### DNS (MasterDNS)
-
-```text
-MasterDNS profile
-   ↓
-Resolver profile
-   ↓
-MasterDNS runtime
-   ↓
-Local SOCKS / DNS bridge
-   ↓
-Xray bridge when needed
-```
-
-### NipoVPN
-
-```text
-Android TUN
-   ↓
-tun2socks
-   ↓
-Xray 127.0.0.1:10808
-   ↓
-NipoVPN SOCKS5 127.0.0.1:9992
-   ↓
-NipoVPN Agent
-```
-
----
-
-# 📦 نصب
-
-1. APK را نصب کنید.
-2. مجوز VPN را بدهید.
-3. از **MSP** برای شرایط اینترانت ملی و اختلال اینترنت بین‌الملل استفاده کنید.
-4. از **Simple** برای اتصال سریع XRAY استفاده کنید.
-5. از **Fragment** برای Cloudflare Dirty IP Recovery با کانفیگ‌های VLESS/Trojan استفاده کنید.
-6. از **NipoVPN** برای پروفایل‌های `nipovpn://` استفاده کنید.
-7. از **DNS (MasterDNS)** برای تست DNS و پروفایل‌های Resolver استفاده کنید.
-
----
-
-# 🔐 مجوزهای مورد نیاز
-
-- دسترسی اینترنت
-- مجوز VPN
-- دسترسی وضعیت شبکه
-- Foreground Service برای اتصال پایدار
-
----
-
-# 👨‍💻 ساخته شده توسط
-
-```text
-Made By RKh!
-Telegram: @pingplas_channel
-```
-
----
-
-# ⚠️ سلب مسئولیت
-
-این پروژه فقط برای استفاده آموزشی، پژوهشی و قانونی ارائه شده است. مسئولیت نحوه استفاده از برنامه بر عهده کاربر است. لطفاً طبق قوانین منطقه خود از این ابزار استفاده کنید.
-
----
-
-# ⭐ حمایت
-
-اگر SIMORGH برای شما مفید بود، لطفاً در GitHub به پروژه ستاره بدهید.
-
-```text
-SIMORGH VPN
-Fast. Smart. MSP. Fragment, DNS, and NipoVPN Ready.
-```
+</div>
