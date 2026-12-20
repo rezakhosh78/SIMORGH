@@ -31,9 +31,9 @@ SIMORGH is an Android VPN client with nine connection options. Use **Free V2Ray*
 - Tap the sun or moon in the header to switch between light and dark modes. SIMORGH remembers your choice.
 - The Telegram channel link now appears below the version number at the bottom of the home screen.
 
-## 🛡️ From Fragment to SNI Spoofing
+## 🛡️ SNI Spoofing
 
-Existing profiles keep their names, addresses and configurations. The old Fragment parameters no longer apply. Each profile now stores its own SNI domain, TTL and editable `dialMode` value.
+Existing profiles keep their names, addresses and configurations.Each profile now stores its own SNI domain, TTL and editable `dialMode` value.
 
 - **Profiles** lets you add, select, edit, delete and ping profiles. Use the same **Profile Name** field to rename the selected profile.
 - **Settings** lets you choose automatic TTL or a manual value from 1 to 255, edit `dialMode` directly and restore the default.
