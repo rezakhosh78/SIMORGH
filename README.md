@@ -2,7 +2,7 @@
 
 <h1>SIMORGH VPN</h1>
 
-**3.0.0 **
+**v3.0.0**
 
 ![Android 10+](https://img.shields.io/badge/Android-10%2B-176B51) ![ABI arm64-v8a](https://img.shields.io/badge/ABI-arm64--v8a-35445C) ![Xray](https://img.shields.io/badge/Xray-26.12.15-26569C) ![NipoVPN](https://img.shields.io/badge/NipoVPN-3.2.0-6947A5)
 
