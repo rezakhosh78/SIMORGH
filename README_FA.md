@@ -1,204 +1,125 @@
-# 🐦‍🔥 سیمورغ VPN
+<div align="center" dir="ltr">
 
-**SIMORGH VPN** یک کلاینت چندموتوره‌ی VPN برای اندروید است که برای اتصال عادی، شبکه‌های محدود، شرایط اینترانت ملی ایران، اختلال یا قطعی اینترنت بین‌الملل، موتور RKh-MSP، کانفیگ‌های XRAY، حالت Fragment، پروفایل‌های NipoVPN و DNS/MasterDNS طراحی شده است.
+<h1>SIMORGH VPN</h1>
 
----
+**3.0.0 · Aurora Glass**
 
-## ⚠️ حمایت مالی
+![Android 10+](https://img.shields.io/badge/Android-10%2B-176B51) ![ABI arm64-v8a](https://img.shields.io/badge/ABI-arm64--v8a-35445C) ![Xray](https://img.shields.io/badge/Xray-26.12.15-26569C) ![NipoVPN](https://img.shields.io/badge/NipoVPN-3.2.0-6947A5)
 
-TRON:
+[English](README.md) · [فارسی](README_FA.md) · [Telegram](https://t.me/pingplas_channel)
 
-```text
-TUnX9wBWzhD2AK9GqB9FJekKaxCvYJNh18
-```
-https://nowpayments.io/donation/pingplas
+</div>
 
-این README بر اساس آخرین نسخه‌ی پروژه نوشته شده است:
-
-```text
-Version Name: 1.2.1
-Version Code: 1202
-Application ID: com.rkh.simorgh
-Minimum SDK: 29
-Target SDK: 36
-```
-
-> ⚠️ نکته مهم: اگر هیچ شبکه‌ی فعالی وجود نداشته باشد، هیچ برنامه‌ای نمی‌تواند اتصال برقرار کند. اما وقتی اینترانت ملی، شبکه داخلی یا مسیرهای داخلی هنوز در دسترس باشند و اینترنت بین‌الملل مسدود یا شدیداً محدود شده باشد، بخش **MSP** برای اسکن مسیرها، پیدا کردن IPهای سالم و ساخت مسیر اتصال طراحی شده است.
-
----
-
-## ✨ نمای کلی سریع
-
-SIMORGH پنج صفحه‌ی اصلی دارد:
-
-| صفحه | کاربرد اصلی |
-|---|---|
-| 🛰️ **MSP** | موتور RKh-MSP، شرایط اینترانت ملی ایران، قطعی اینترنت بین‌الملل، اسکن IP، حالت Proxy/VPN و CF Config |
-| 🚀 **Simple** | اتصال سریع یک‌کلیکی با کانفیگ‌های XRAY |
-| 🧩 **Fragment** | بازیابی Dirty IP کلادفلر با تبدیل VLESS/Trojan به JSON نهایی، Address override و Ping واقعی با Xray |
-| 🟣 **NipoVPN** | پشتیبانی از پروفایل‌های `nipovpn://` با هسته‌ی NipoVPN |
-| 🧠 **DNS (MasterDNS)** | مدیریت مسیرهای DNS، پروفایل‌های MasterDNS، پروفایل‌های Resolver، لاگ‌ها و SOCKS bridge |
-
----
-
-## 🔥 قابلیت‌های اصلی نسخه 1.2.1
-
-- 🛰️ حالت **MSP** برای شرایط اینترانت ملی ایران و اختلال/قطعی اینترنت بین‌الملل
-- 🚀 اتصال سریع از طریق صفحه **Simple**
-- 🧩 حالت **Fragment** برای Cloudflare Dirty IP Recovery
-- 🔁 تبدیل خودکار لینک‌های `vless://` و `trojan://` به JSON معتبر Xray
-- 🧱 تزریق خودکار تنظیمات Fragment/finalmask به JSON نهایی
-- ✏️ قابلیت ویرایش پارامترهای Fragment شامل `packets`، `lengths`، `delays` و `maxSplit`
-- 🌐 فیلد **Address** در Fragment برای جایگزینی address خروجی داخل JSON نهایی
-- 📡 Ping واقعی Fragment با Xray بر اساس JSON نهایی
-- 🟣 پشتیبانی کامل از **NipoVPN**
-- 🧠 پشتیبانی از **DNS (MasterDNS)**
-- 📥 وارد کردن پروفایل `nipovpn://`
-- 🧾 ذخیره، انتخاب، ویرایش، حذف و خروجی گرفتن از پروفایل‌های NipoVPN
-- 📡 Ping واقعی Xray برای کانفیگ‌های Simple
-- 🧪 اعتبارسنجی پایدار **3x Xray Ping**
-- 🧯 محافظ کرش برای Ping All، اسکن Ping پس‌زمینه و Connect Scan
-- 🧹 دکمه **Clear Cache** بدون حذف کانفیگ‌ها
-- 📶 دکمه **Ping All** برای کانفیگ‌های Simple
-- 🇮🇷 حالت **ServerLess (Patterniha)🇮🇷 / IRAN IPS**
-- 🌐 Google DNS برای حالت Simple Normal
-- 🧠 کش سلامت و latency
-- 📶 تازه‌سازی Ping در پس‌زمینه بعد از اتصال
-- 🔎 اسکن IP بر اساس ISP و SNI
-- 🧱 حالت MSP Proxy و MSP VPN
-- 🔌 پشتیبانی از پراکسی داخلی SOCKS5 و HTTP
-- ☁️ **CF Config** برای VLESS WS TLS
-- 🧹 دکمه **Clear IPs** داخل کارت MSP Route
-- 🧭 انتخاب Routing Strategy
-- 📊 نمایش زنده سرعت دانلود/آپلود
-- 🛡️ خود برنامه SIMORGH از تونل VPN خودش خارج می‌شود تا loop ایجاد نشود و اسکن دقیق‌تر انجام شود.
-
----
-
-# 📱 صفحات اصلی برنامه
-
-## 1. 🚀 Simple
-
-صفحه **Simple** برای اتصال سریع با کانفیگ‌های XRAY طراحی شده است.
-
-کاربر نیاز ندارد تنظیمات پیچیده را مدیریت کند. برنامه کانفیگ‌ها را از سیستم داخلی دریافت می‌کند، آن‌ها را تست می‌کند و به یک کانفیگ سالم و قابل دسترس وصل می‌شود.
-
-### قابلیت‌های Simple
-
-- اتصال یک‌کلیکی
-- منبع داخلی کانفیگ‌ها
-- دکمه **Update**
-- دکمه **Clear Cache**
-- نمایش تعداد کانفیگ‌ها
-- نمایش کانفیگ انتخاب‌شده
-- نمایش Ping
-- تایمر اتصال
-- باز شدن لیست کانفیگ‌ها با لمس بخش Config
-- دکمه **Ping All**
-- اتصال به یک کانفیگ مشخص از لیست
-- پشتیبانی از ServerLess
-- اسکن پایدار و واقعی Xray Ping
-
-### منبع کانفیگ Simple
-
-در صفحه Simple، کانفیگ‌های XRAY از طریق سیستم داخلی برنامه دریافت و مدیریت می‌شوند.
-
-### حالت Simple Normal
-
-در حالت Normal، بخش Simple از کانفیگ‌های XRAY دریافت‌شده استفاده می‌کند.
-
-ویژگی‌های حالت Normal:
-
-- دریافت کانفیگ‌ها از منبع داخلی
-- تست کانفیگ‌ها با Xray Ping
-- اتصال به اولین کانفیگ قابل دسترس
-- ادامه اسکن بعد از اتصال
-- استفاده از Google DNS:
-
-```text
-8.8.8.8
-8.8.4.4
-```
-
-### حالت Simple ServerLess
-
-بخش Simple دارای گزینه **ServerLess** است.
-
-نام نمایشی:
-
-```text
-ServerLess(Patterniha) 🇮🇷
-IRAN IPS
-```
-
-کاربرد ServerLess:
-
-- طراحی‌شده برای مسیرهای خاص مرتبط با ایران
-- استفاده از کانفیگ داخلی ServerLess
-- اجرای Xray با ساختار سازگار با TUN/tun2socks
-- مناسب زمانی که کانفیگ ServerLess بهتر از کانفیگ‌های عادی کار می‌کند
-
-> ServerLess معمولاً یک کانفیگ دارد و برای اتصال مستقیم ServerLess طراحی شده است.
-
----
-
-## 2. 🛰️ MSP
-
-صفحه **MSP** بخش اصلی برای شرایط خاص شبکه ایران است.
-
-این بخش برای زمانی طراحی شده که اینترنت بین‌الملل مسدود، شدیداً محدود یا ناپایدار است اما اینترانت ملی، شبکه داخلی یا مسیرهای داخلی هنوز در دسترس هستند. در این حالت MSP با موتور **RKh-MSP**، اسکن IP، انتخاب SNI و ساخت مسیر تلاش می‌کند راهی برای دسترسی ایجاد کند.
-
-> ✅ **MSP برای شرایط اینترانت ملی ایران، قطعی کامل اینترنت بین‌الملل و محدودیت شدید اینترنت مناسب است، به شرطی که شبکه داخلی یا مسیر مورد نیاز هنوز در دسترس باشد.**
-
-### قابلیت‌های MSP
-
-- موتور **RKh-MSP**
-- انتخاب ISP
-- انتخاب SNI
-- اسکن IP روی پورت 443
-- پشتیبانی از IP دستی
-- انتخاب سرعت اسکن
-- انتخاب حداکثر تعداد IP
-- حالت Proxy
-- حالت VPN
-- پراکسی داخلی SOCKS5
-- پراکسی داخلی HTTP
-- Next IP
-- Ping All برای IPهای سالم
-- Routing Strategy
-- CF Config برای VLESS
-- نمایش مسیر فعال
-- شمارنده‌های Scanned / Clean / Saved
-- نمایش زنده سرعت
-- اسکن پس‌زمینه
-- خروج خود SIMORGH از تونل VPN برای اسکن دقیق‌تر
-
-### Proxy Mode در MSP
-
-در **Proxy Mode** برنامه فقط پراکسی محلی را اجرا می‌کند.
-
-پورت‌ها:
-
-```text
-SOCKS5: 127.0.0.1:9990
-HTTP:   127.0.0.1:9991
-```
-
-Proxy Mode مناسب است برای:
-
-- استفاده از SIMORGH با برنامه‌هایی مثل v2rayNG
-- تست مسیر RKh-MSP بدون اجرای VPN کامل اندروید
-- دیباگ
-- زمانی که فقط پراکسی محلی لازم است
-
-### VPN Mode در MSP
-
-در **VPN Mode** تمام ترافیک اندروید از SIMORGH عبور می‌کند.
-
-جریان کلی:
-
-```text
-Android TUN
+<div dir="rtl" align="right">
+<p dir="rtl"><strong>سیمورغ</strong> یک کلاینت <span dir="ltr">VPN</span> اندروید با ۹ روش اتصال است. برای تست کانفیگ‌های اشتراک از <strong><span dir="ltr">Free V2Ray</span></strong>، برای مقایسهٔ مسیرهای شبکه از <strong><span dir="ltr">MSP</span></strong> و برای اتصال به سرور شخصی از موتور سازگار با پروفایل خود استفاده کنید.</p>
+<h2 dir="rtl">شروع سریع</h2>
+<p dir="rtl">۱. فایل <span dir="ltr">APK</span> نسخهٔ منتشرشده را روی دستگاه مجهز به پردازندهٔ <span dir="ltr">ARM64</span> با اندروید ۱۰ یا بالاتر نصب کنید.</p>
+<p dir="rtl">۲. در بخش <strong><span dir="ltr">Free V2Ray</span></strong> روی <strong><span dir="ltr">Update</span></strong> بزنید. با <strong><span dir="ltr">Ping All</span></strong> کانفیگ‌ها را آزمایش کنید و یکی از موارد پاسخ‌گو را انتخاب کنید.</p>
+<p dir="rtl">۳. روی <strong><span dir="ltr">Connect</span></strong> بزنید و درخواست مجوز <span dir="ltr">VPN</span> اندروید را تأیید کنید. پیش از تغییر موتور، اتصال فعلی را قطع کنید.</p>
+<blockquote dir="rtl">
+<p dir="rtl">اتصال به یک مسیر شبکهٔ فعال نیاز دارد. پینگ موفق به‌تنهایی دسترسی به همهٔ مقصدها را تضمین نمی‌کند.</p>
+</blockquote>
+<h2 dir="rtl">روش‌های اتصال</h2>
+<table dir="rtl">
+<thead>
+<tr>
+<th dir="rtl" align="right">بخش</th>
+<th dir="rtl" align="right">گزینه‌های اتصال</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td dir="rtl" align="right">🌐 <span dir="ltr">Core Tunnels</span></td>
+<td dir="rtl" align="right"><span dir="ltr">MSP · Free V2Ray · ServerLess</span></td>
+</tr>
+<tr>
+<td dir="rtl" align="right">🛡️ <span dir="ltr">DPI Bypass &amp; Obfuscation</span></td>
+<td dir="rtl" align="right"><span dir="ltr">SNI Spoofing · Desync · NipoVPN</span></td>
+</tr>
+<tr>
+<td dir="rtl" align="right">📡 <span dir="ltr">DNS Engines</span></td>
+<td dir="rtl" align="right"><span dir="ltr">DNSTT SSH · SoarDNS · MasterDNS</span></td>
+</tr>
+</tbody>
+</table>
+<ul dir="rtl">
+<li dir="rtl">با دکمهٔ خورشید و ماه در بالای صفحه بین حالت روشن و تاریک جابه‌جا شوید. برنامه انتخابتان را برای اجرای بعدی ذخیره می‌کند.</li>
+<li dir="rtl">لینک کانال تلگرام در پایین صفحهٔ اصلی، زیر شمارهٔ نسخه قرار گرفته است.</li>
+</ul>
+<h2 dir="rtl">🛡️ <span dir="ltr">SNI Spoofing</span></h2>
+<p dir="rtl">نام، آدرس و کانفیگ پروفایل‌های قبلی حفظ می‌شوند. تنظیمات قدیمی <span dir="ltr">Fragment</span> کنار گذاشته می‌شوند و برای هر پروفایل می‌توانید دامنهٔ <span dir="ltr">SNI</span>، مقدار <span dir="ltr">TTL</span> و متن کامل <code dir="ltr">dialMode</code> را جداگانه تغییر دهید.</p>
+<ul dir="rtl">
+<li dir="rtl">بخش <strong><span dir="ltr">Profiles</span></strong> برای افزودن، انتخاب، ویرایش، حذف و تست پینگ پروفایل‌هاست. برای تغییر نام هم از همان فیلد <strong><span dir="ltr">Profile Name</span></strong> استفاده کنید.</li>
+<li dir="rtl">بخش <strong><span dir="ltr">Settings</span></strong> امکان انتخاب <span dir="ltr">TTL</span> خودکار یا دستی از ۱ تا ۲۵۵، ویرایش مستقیم <code dir="ltr">dialMode</code> و بازگشت به مقدار پیش‌فرض را فراهم می‌کند.</li>
+<li dir="rtl">تست پینگ از مسیر <span dir="ltr">Xray</span> همان پروفایل انجام می‌شود. در صورت شکست، پینگ مستقیم سرور به‌جای نتیجهٔ تونل نمایش داده نمی‌شود.</li>
+</ul>
+<blockquote dir="rtl">
+<p dir="rtl">💡 اگر از نسخهٔ <span dir="ltr">2.0.1</span> ارتقا می‌دهید، پینگ پروفایل‌های قبلی را دوباره بگیرید. این بخش برای اتصال‌های <span dir="ltr">TCP</span> با <span dir="ltr">TLS</span> یا <span dir="ltr">REALITY</span> طراحی شده است.</p>
+</blockquote>
+<h2 dir="rtl">📡 دو گزینهٔ جدید در <span dir="ltr">DNS Engines</span></h2>
+<p dir="rtl">موتور <strong><span dir="ltr">DNSTT SSH</span></strong> از <span dir="ltr">UDP</span>، <span dir="ltr">DoH</span> و <span dir="ltr">DoT</span> برای ارتباط <span dir="ltr">DNS</span> پشتیبانی می‌کند. با زدن <strong><span dir="ltr">Connect</span></strong>، برنامه مقادیر فعلی فرم را ذخیره می‌کند. رمز <span dir="ltr">SSH</span> با <span dir="ltr">Android Keystore</span> رمزگذاری می‌شود.</p>
+<blockquote dir="rtl">
+<p dir="rtl">🔑 سرور <span dir="ltr">DNSTT</span> باید به <span dir="ltr">SSH</span> متصل باشد. کلید میزبان <span dir="ltr">SSH</span> در اولین اتصال موفق ثبت می‌شود و در اتصال‌های بعدی بررسی خواهد شد. نیازی به وارد کردن دستی اثر انگشت نیست.</p>
+</blockquote>
+<p dir="rtl">موتور <strong><span dir="ltr">SoarDNS</span></strong> تنظیمات اصلی دامنه، کلید عمومی سرور و فهرست سرورهای <span dir="ltr">DNS</span> را از <strong><span dir="ltr">Advance Settings</span></strong> جدا می‌کند. این بخش ۱۱ گزینه دارد که شامل چهار حالت <span dir="ltr">TCP</span>، اندازهٔ درخواست و پاسخ، تعداد درخواست‌ها و جریان‌های هم‌زمان، بافرها و زمان انتظار است. با <strong><span dir="ltr">Reset to defaults</span></strong> می‌توانید مقادیر پیش‌فرض را برگردانید.</p>
+<p dir="rtl">در هر دو صفحه، <strong><span dir="ltr">Log</span></strong> مستقل از تنظیمات باز می‌شود. دکمهٔ اتصال هنگام شروع <strong><span dir="ltr">Cancel</span></strong> و پس از اتصال <strong><span dir="ltr">Disconnect</span></strong> را نشان می‌دهد. برنامه وضعیت را مستقیماً از سرویس <span dir="ltr">VPN</span> می‌گیرد تا پس از قطع ناگهانی، دکمه در وضعیت قبلی نماند.</p>
+<h2 dir="rtl">⚙️ هسته‌ها و سازگاری کانفیگ‌ها</h2>
+<ul dir="rtl">
+<li dir="rtl">هستهٔ <strong><span dir="ltr">Xray</span></strong> از نسخهٔ <code dir="ltr">26.6.27</code> به <code dir="ltr">26.12.15</code> ارتقا یافت. پینگ و اتصال <span dir="ltr">Free V2Ray</span> اکنون تنظیمات قدیمی <span dir="ltr">VLESS</span>، <span dir="ltr">VMess</span>، <span dir="ltr">Trojan</span>، <span dir="ltr">Shadowsocks</span>، <span dir="ltr">SOCKS</span> و <span dir="ltr">HTTP</span> را به قالب جدید هسته تبدیل می‌کنند.</li>
+<li dir="rtl">حالت <strong><span dir="ltr">ServerLess</span></strong> اکنون دستهٔ <code dir="ltr">CATEGORY-AI-RU</code> را در <span dir="ltr">GeoSite</span> دارد. نبود این دسته باعث می‌شد بعضی کانفیگ‌ها پیش از باز شدن پورت محلی متوقف شوند.</li>
+<li dir="rtl">هستهٔ <strong><span dir="ltr">NipoVPN</span></strong> به نسخهٔ <code dir="ltr">3.2.0</code> ارتقا یافت. گزینهٔ <span dir="ltr">AES</span> به پروفایل‌ها اضافه شد و ساختار <span dir="ltr">YAML</span> به‌روز شد. مقدار <span dir="ltr">AES</span> را با تنظیمات سرور هماهنگ کنید.</li>
+</ul>
+<h2 dir="rtl">راهنمای پروفایل‌ها</h2>
+<p dir="rtl">حالت <strong><span dir="ltr">ServerLess</span></strong> از کانفیگ داخلی برنامه استفاده می‌کند. گزینهٔ <strong><span dir="ltr">Desync</span></strong> در گروه <strong><span dir="ltr">DPI Bypass &amp; Obfuscation</span></strong> قرار دارد. برای <strong><span dir="ltr">NipoVPN</span></strong> لینک <code dir="ltr">nipovpn://</code> را وارد کنید و پیش از اتصال، آدرس سرور، پورت و گزینهٔ <span dir="ltr">AES</span> را بررسی کنید.</p>
+<details dir="rtl">
+<summary dir="rtl"><strong><span dir="ltr">MSP</span></strong></summary>
+<p dir="rtl">صفحه <strong><span dir="ltr">MSP</span></strong> بخش اصلی برای شرایط خاص شبکه ایران است.</p>
+<p dir="rtl">این بخش برای زمانی طراحی شده که اینترنت بین‌الملل مسدود، شدیداً محدود یا ناپایدار است اما اینترانت ملی، شبکه داخلی یا مسیرهای داخلی هنوز در دسترس هستند. در این حالت <span dir="ltr">MSP</span> با موتور <strong><span dir="ltr">RKh-MSP</span></strong>، اسکن <span dir="ltr">IP</span>، انتخاب <span dir="ltr">SNI</span> و ساخت مسیر تلاش می‌کند راهی برای دسترسی ایجاد کند.</p>
+<blockquote dir="rtl">
+<p dir="rtl">✅ <strong><span dir="ltr">MSP</span> برای شرایط اینترانت ملی ایران، قطعی کامل اینترنت بین‌الملل و محدودیت شدید اینترنت مناسب است، به شرطی که شبکه داخلی یا مسیر مورد نیاز هنوز در دسترس باشد.</strong></p>
+</blockquote>
+<h3 dir="rtl">قابلیت‌های <span dir="ltr">MSP</span></h3>
+<ul dir="rtl">
+<li dir="rtl">موتور <strong><span dir="ltr">RKh-MSP</span></strong></li>
+<li dir="rtl">انتخاب <span dir="ltr">ISP</span></li>
+<li dir="rtl">انتخاب <span dir="ltr">SNI</span></li>
+<li dir="rtl">اسکن <span dir="ltr">IP</span> روی پورت <span dir="ltr">443</span></li>
+<li dir="rtl">پشتیبانی از <span dir="ltr">IP</span> دستی</li>
+<li dir="rtl">انتخاب سرعت اسکن</li>
+<li dir="rtl">انتخاب حداکثر تعداد <span dir="ltr">IP</span></li>
+<li dir="rtl">حالت <span dir="ltr">Proxy</span></li>
+<li dir="rtl">حالت <span dir="ltr">VPN</span></li>
+<li dir="rtl">پراکسی داخلی <span dir="ltr">SOCKS5</span></li>
+<li dir="rtl">پراکسی داخلی <span dir="ltr">HTTP</span></li>
+<li dir="rtl"><span dir="ltr">Next IP</span></li>
+<li dir="rtl"><span dir="ltr">Ping All</span> برای آدرس‌های سالم</li>
+<li dir="rtl"><span dir="ltr">Routing Strategy</span></li>
+<li dir="rtl"><span dir="ltr">CF Config</span> برای <span dir="ltr">VLESS</span></li>
+<li dir="rtl">نمایش مسیر فعال</li>
+<li dir="rtl">شمارنده‌های <span dir="ltr">Scanned / Clean / Saved</span></li>
+<li dir="rtl">نمایش زنده سرعت</li>
+<li dir="rtl">اسکن پس‌زمینه</li>
+<li dir="rtl">خروج خود <span dir="ltr">SIMORGH</span> از تونل <span dir="ltr">VPN</span> برای اسکن دقیق‌تر</li>
+</ul>
+<h3 dir="rtl">حالت پراکسی در <span dir="ltr">MSP</span></h3>
+<p dir="rtl">در <strong><span dir="ltr">Proxy Mode</span></strong> برنامه فقط پراکسی محلی را اجرا می‌کند.</p>
+<p dir="rtl">پورت‌ها:</p>
+<div dir="ltr" align="left">
+<pre class="text"><code>SOCKS5: 127.0.0.1:9990
+HTTP:   127.0.0.1:9991</code></pre>
+</div>
+<p dir="rtl">کاربردهای حالت پراکسی:</p>
+<ul dir="rtl">
+<li dir="rtl">استفاده از <span dir="ltr">SIMORGH</span> با برنامه‌هایی مثل <span dir="ltr">v2rayNG</span></li>
+<li dir="rtl">تست مسیر <span dir="ltr">RKh-MSP</span> بدون اجرای <span dir="ltr">VPN</span> کامل اندروید</li>
+<li dir="rtl">دیباگ</li>
+<li dir="rtl">زمانی که فقط پراکسی محلی لازم است</li>
+</ul>
+<h3 dir="rtl">حالت وی‌پی‌ان در <span dir="ltr">MSP</span></h3>
+<p dir="rtl">در <strong><span dir="ltr">VPN Mode</span></strong> تمام ترافیک اندروید از <span dir="ltr">SIMORGH</span> عبور می‌کند.</p>
+<p dir="rtl">جریان کلی:</p>
+<div dir="ltr" align="left">
+<pre class="text"><code>Android TUN
    ↓
 tun2socks
    ↓
@@ -206,161 +127,123 @@ Xray
    ↓
 Local RKh-MSP Proxy
    ↓
-Clean IP Pool
-```
-
-VPN Mode مناسب است برای:
-
-- تونل کامل دستگاه
-- اتصال مستقیم از داخل SIMORGH
-- استفاده از IPهای سالم پیدا شده
-- استفاده ساده‌تر نسبت به Proxy Mode
-
-### تنظیمات MSP
-
-تنظیمات از آیکن Settings در دسترس هستند.
-
-#### ISP
-
-انتخاب ISP برای اسکن IP.
-
-پیش‌فرض:
-
-```text
-AbrArvan CDN and IaaS
-```
-
-#### SNI
-
-انتخاب مقدارهای SNI برای تست TLS.
-
-پیش‌فرض:
-
-```text
-chatgpt.com
-```
-
-#### Manual IP
-
-می‌توانید IP، CIDR یا بازه IP را به صورت دستی وارد کنید.
-
-وقتی Manual IP فعال باشد:
-
-- اسکن رنج ISP رد می‌شود
-- IPهای دستی توسط برنامه تست می‌شوند
-- فقط IPهای واردشده بررسی می‌شوند
-
-#### Scan
-
-گزینه‌های اسکن:
-
-- Slow
-- Normal
-- Fast
-- Max IPs
-
-حداکثر پیش‌فرض:
-
-```text
-33000
-```
-
-#### Proxy
-
-انتخاب پروتکل پراکسی محلی:
-
-- SOCKS5
-- HTTP
-
-#### Route
-
-استراتژی‌های Route:
-
-| گزینه | توضیح |
-|---|---|
-| Default | IPهای سالم/ذخیره‌شده را برای هاست مقصد تست می‌کند و مسیر کارکرده را نگه می‌دارد |
-| Random | انتخاب تصادفی از IPهای سالم |
-| Round Robin | چرخش بین IPهای سالم |
-| Least Loss | انتخاب مسیر با خطای کمتر |
-| Lowest Latency | انتخاب مسیر با کمترین latency |
-| Hybrid Score | ترکیب کیفیت، latency و خطا برای انتخاب بهتر |
-
----
-
-## 3. 🧩 Fragment
-
-صفحه **Fragment** برای Cloudflare Dirty IP Recovery با استفاده از کانفیگ‌های ساده VLESS یا Trojan طراحی شده است.
-
-کاربر می‌تواند یک لینک ساده `vless://` یا `trojan://` وارد کند. SIMORGH آن را به JSON معتبر Xray تبدیل می‌کند، Address اختیاری را اعمال می‌کند، تنظیمات Fragment/finalmask را اضافه می‌کند، JSON نهایی را اعتبارسنجی می‌کند و سپس Xray را با همان کانفیگ اجرا می‌کند.
-
-زیرعنوان نمایشی:
-
-```text
-Cloudflare Dirty IP Recovery
-```
-
-### قابلیت‌های Fragment
-
-- تب اختصاصی **Fragment**
-- پشتیبانی از لینک‌های ساده `vless://`
-- پشتیبانی از لینک‌های ساده `trojan://`
-- تبدیل لینک VLESS/Trojan به JSON معتبر Xray
-- افزودن تنظیمات Fragment/finalmask به JSON نهایی
-- جلوگیری از خراب شدن JSON با ساختاردهی JSON به جای اتصال متنی
-- فیلد Address برای جایگزینی address خروجی داخل JSON نهایی
-- نمایش Effective Address از روی JSON ساخته‌شده
-- نمایش Ping
-- Ping واقعی با Xray بر اساس JSON نهایی
-- دکمه بزرگ Connect/Disconnect
-- نمایش وضعیت اتصال Fragment در هدر
-- پنل مخفی/قابل باز شدن **Fragment Setting**
-- پارامترهای قابل ویرایش Fragment
-
-### پارامترهای قابل ویرایش Fragment
-
-داخل **Fragment Setting** این مقدارها قابل ویرایش هستند:
-
-- `packets`
-- `lengths`
-- `delays`
-- `maxSplit`
-
-### رفتار JSON نهایی در Fragment
-
-حالت Fragment کانفیگ نهایی Xray را به این ترتیب می‌سازد:
-
-```text
-VLESS/Trojan link
-   ↓
-Convert to valid Xray JSON
-   ↓
-Apply Address override if provided
-   ↓
-Inject Fragment/finalmask settings
-   ↓
-Validate final JSON
-   ↓
-Run Xray
-```
-
-### Ping در Fragment
-
-دکمه **Ping** لینک خام VLESS/Trojan را مستقیم تست نمی‌کند.
-
-SIMORGH ابتدا JSON نهایی را می‌سازد، یک پردازش موقت Xray با همان JSON اجرا می‌کند، ترافیک تست را از داخل Xray عبور می‌دهد و latency نهایی مسیر را نمایش می‌دهد.
-
----
-
-## 4. 🟣 NipoVPN
-
-صفحه **NipoVPN** از پروفایل‌های `nipovpn://` و اتصال Native NipoVPN پشتیبانی می‌کند.
-
-هسته NipoVPN داخل برنامه قرار دارد و کانفیگ پیش‌فرض آن داخل SIMORGH مدیریت می‌شود.
-
-### جریان ترافیک NipoVPN
-
-```text
-Android VPN TUN
+Clean IP Pool</code></pre>
+</div>
+<p dir="rtl">کاربردهای حالت وی‌پی‌ان:</p>
+<ul dir="rtl">
+<li dir="rtl">تونل کامل دستگاه</li>
+<li dir="rtl">اتصال مستقیم از داخل <span dir="ltr">SIMORGH</span></li>
+<li dir="rtl">استفاده از آدرس‌های سالم پیدا شده</li>
+<li dir="rtl">استفاده ساده‌تر نسبت به <span dir="ltr">Proxy Mode</span></li>
+</ul>
+<h3 dir="rtl">تنظیمات <span dir="ltr">MSP</span></h3>
+<p dir="rtl">تنظیمات از آیکن <span dir="ltr">Settings</span> در دسترس هستند.</p>
+<h4 dir="rtl"><span dir="ltr">ISP</span></h4>
+<p dir="rtl">انتخاب <span dir="ltr">ISP</span> برای اسکن <span dir="ltr">IP.</span></p>
+<p dir="rtl">پیش‌فرض:</p>
+<div dir="ltr" align="left">
+<pre class="text"><code>AbrArvan CDN and IaaS</code></pre>
+</div>
+<h4 dir="rtl"><span dir="ltr">SNI</span></h4>
+<p dir="rtl">انتخاب مقدارهای <span dir="ltr">SNI</span> برای تست <span dir="ltr">TLS.</span></p>
+<p dir="rtl">پیش‌فرض:</p>
+<div dir="ltr" align="left">
+<pre class="text"><code>chatgpt.com</code></pre>
+</div>
+<h4 dir="rtl"><span dir="ltr">Manual IP</span></h4>
+<p dir="rtl">می‌توانید <span dir="ltr">IP</span>، <span dir="ltr">CIDR</span> یا بازه <span dir="ltr">IP</span> را به صورت دستی وارد کنید.</p>
+<p dir="rtl">وقتی <span dir="ltr">Manual IP</span> فعال باشد:</p>
+<ul dir="rtl">
+<li dir="rtl">اسکن رنج <span dir="ltr">ISP</span> رد می‌شود</li>
+<li dir="rtl">آدرس‌های دستی توسط برنامه تست می‌شوند</li>
+<li dir="rtl">فقط آدرس‌های واردشده بررسی می‌شوند</li>
+</ul>
+<h4 dir="rtl"><span dir="ltr">Scan</span></h4>
+<p dir="rtl">گزینه‌های اسکن:</p>
+<ul dir="rtl">
+<li dir="rtl"><span dir="ltr">Slow</span></li>
+<li dir="rtl"><span dir="ltr">Normal</span></li>
+<li dir="rtl"><span dir="ltr">Fast</span></li>
+<li dir="rtl"><span dir="ltr">Max IPs</span></li>
+</ul>
+<p dir="rtl">حداکثر پیش‌فرض:</p>
+<div dir="ltr" align="left">
+<pre class="text"><code>33000</code></pre>
+</div>
+<h4 dir="rtl"><span dir="ltr">Proxy</span></h4>
+<p dir="rtl">انتخاب پروتکل پراکسی محلی:</p>
+<ul dir="rtl">
+<li dir="rtl"><span dir="ltr">SOCKS5</span></li>
+<li dir="rtl"><span dir="ltr">HTTP</span></li>
+</ul>
+<h4 dir="rtl"><span dir="ltr">Route</span></h4>
+<p dir="rtl">استراتژی‌های <span dir="ltr">Route</span>:</p>
+<table dir="rtl">
+<thead>
+<tr>
+<th dir="rtl" align="right">گزینه</th>
+<th dir="rtl" align="right">توضیح</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td dir="rtl" align="right"><span dir="ltr">Default</span></td>
+<td dir="rtl" align="right">آدرس‌های سالم/ذخیره‌شده را برای هاست مقصد تست می‌کند و مسیر کارکرده را نگه می‌دارد</td>
+</tr>
+<tr>
+<td dir="rtl" align="right"><span dir="ltr">Random</span></td>
+<td dir="rtl" align="right">انتخاب تصادفی از آدرس‌های سالم</td>
+</tr>
+<tr>
+<td dir="rtl" align="right"><span dir="ltr">Round Robin</span></td>
+<td dir="rtl" align="right">چرخش بین آدرس‌های سالم</td>
+</tr>
+<tr>
+<td dir="rtl" align="right"><span dir="ltr">Least Loss</span></td>
+<td dir="rtl" align="right">انتخاب مسیر با خطای کمتر</td>
+</tr>
+<tr>
+<td dir="rtl" align="right"><span dir="ltr">Lowest Latency</span></td>
+<td dir="rtl" align="right">انتخاب مسیر با کمترین تأخیر</td>
+</tr>
+<tr>
+<td dir="rtl" align="right"><span dir="ltr">Hybrid Score</span></td>
+<td dir="rtl" align="right">ترکیب کیفیت، تأخیر و خطا برای انتخاب بهتر</td>
+</tr>
+</tbody>
+</table>
+</details>
+<details dir="rtl">
+<summary dir="rtl"><strong><span dir="ltr">CF Config</span></strong></summary>
+<p dir="rtl"><strong><span dir="ltr">CF Config</span></strong> داخل صفحه <span dir="ltr">MSP</span> قرار دارد.</p>
+<p dir="rtl">این بخش برای کانفیگ‌های <span dir="ltr">Cloudflare VLESS WS TLS</span> طراحی شده است.</p>
+<p dir="rtl">عنوان نمایشی:</p>
+<div dir="ltr" align="left">
+<pre class="text"><code>CF Config
+Cloudflare VLESS WS TLS Config</code></pre>
+</div>
+<h3 dir="rtl">قابلیت‌های <span dir="ltr">CF Config</span></h3>
+<ul dir="rtl">
+<li dir="rtl">فعال/غیرفعال کردن <span dir="ltr">CF Config</span></li>
+<li dir="rtl">وارد کردن کانفیگ <span dir="ltr">VLESS</span></li>
+<li dir="rtl">استفاده از آدرس‌های سالم حاصل از اسکن <span dir="ltr">MSP</span></li>
+<li dir="rtl">تست تأخیر برای آدرس‌ها</li>
+<li dir="rtl">دکمه <strong><span dir="ltr">Latency All</span></strong></li>
+<li dir="rtl">دکمه <strong><span dir="ltr">Connect</span></strong></li>
+<li dir="rtl">مرتب‌سازی بر اساس تأخیر</li>
+<li dir="rtl">جایگزینی فقط <span dir="ltr">address</span> کانفیگ <span dir="ltr">VLESS</span> با <span dir="ltr">IP</span> انتخاب‌شده</li>
+</ul>
+<blockquote dir="rtl">
+<p dir="rtl">در <span dir="ltr">CF Config</span> فقط <span dir="ltr">address</span> کانفیگ <span dir="ltr">VLESS</span> با <span dir="ltr">IP</span> سالم جایگزین می‌شود. <span dir="ltr">SNI</span>، <span dir="ltr">Host</span> و <span dir="ltr">Path</span> از کانفیگ اصلی باقی می‌مانند.</p>
+</blockquote>
+</details>
+<details dir="rtl">
+<summary dir="rtl"><strong><span dir="ltr">NipoVPN</span></strong></summary>
+<p dir="rtl">صفحه <strong><span dir="ltr">NipoVPN</span></strong> از پروفایل‌های <code dir="ltr">nipovpn://</code> و اتصال <span dir="ltr">Native NipoVPN</span> پشتیبانی می‌کند.</p>
+<p dir="rtl">هسته <span dir="ltr">NipoVPN</span> داخل برنامه قرار دارد و کانفیگ پیش‌فرض آن داخل <span dir="ltr">SIMORGH</span> مدیریت می‌شود.</p>
+<h3 dir="rtl">جریان ترافیک <span dir="ltr">NipoVPN</span></h3>
+<div dir="ltr" align="left">
+<pre class="text"><code>Android VPN TUN
    ↓
 tun2socks
    ↓
@@ -368,528 +251,106 @@ Xray local SOCKS inbound
    ↓
 Xray SOCKS outbound
    ↓
-NipoVPN SOCKS5 Agent
-```
-
-پورت داخلی NipoVPN:
-
-```text
-127.0.0.1:9992
-```
-
-نمایش در UI:
-
-```text
-SOCKS5 9992 → XRAY
-```
-
-### قابلیت‌های NipoVPN
-
-- تب اختصاصی **NipoVPN**
-- اتصال NipoVPN Agent
-- وارد کردن لینک `nipovpn://`
-- دکمه **Add Profile**
-- لیست پروفایل‌ها
-- انتخاب پروفایل
-- ویرایش پروفایل با آیکن مداد
-- خروجی/کپی پروفایل با آیکن کپی
-- حذف پروفایل
-- ذخیره پروفایل
-- تست سرور NipoVPN
-- Reset کانفیگ
-- نمایش Ping
-- نمایش Nipo Server
-- نمایش SOCKS5 محلی
-- وضعیت `NipoVPN connected`
-- Google DNS
-- خروج خود برنامه از loop تونل VPN
-
-### فیلدهای قابل ویرایش NipoVPN
-
-بعد از وارد کردن پروفایل، این فیلدها قابل ویرایش هستند:
-
-- Name
-- Token
-- Protocol
-- Fake URLs
-- Methods
-- Endpoints
-- Timeout
-- Pull Timeout
-- Tunnel Enable
-- Connection Reuse
-- TLS Enable
-- TLS Verify Peer
-- TLS Cert File
-- TLS Key File
-- TLS CA File
-- Log Level
-- Server IP
-- Server Port
-- HTTP Version
-- User Agent
-
----
-
-## 5. 🧠 DNS (MasterDNS)
-
-صفحه **DNS (MasterDNS)** برای مدیریت DNS، پروفایل‌های MasterDNS و Resolver طراحی شده است.
-
-این بخش برای زمانی مناسب است که نیاز دارید رفتار DNS، انتخاب Resolver، DNS Bridge یا مسیرهای مرتبط با DNS را جدا از MSP، Simple، Fragment و NipoVPN کنترل کنید.
-
-### قابلیت‌های DNS (MasterDNS)
-
-- تب اختصاصی **DNS**
-- مدیریت پروفایل MasterDNS
-- مدیریت پروفایل Resolver
-- وارد کردن لیست Resolver
-- ذخیره پروفایل Resolver
-- افزودن پروفایل Resolver
-- انتخاب پروفایل Resolver
-- حذف پروفایل Resolver
-- Refresh Logs
-- Clear Logs
-- پشتیبانی از SOCKS Bridge
-- نمایش وضعیت DNS
-- نمایش وضعیت اتصال در هدر
-- مدیریت امن‌تر lifecycle سرویس هنگام Stop/Destroy
-
-### حالت‌های MasterDNS
-
-MasterDNS به عنوان یک حالت کمکی برای تست و مدیریت DNS استفاده می‌شود.
-
-کاربردهای معمول:
-
-- تست رفتار Resolver
-- مدیریت پروفایل‌های Resolver
-- بررسی لاگ‌های DNS
-- استفاده از DNS Bridge با مسیر SOCKS محلی
-- عیب‌یابی مشکلات مرتبط با DNS
-
----
-
-# ☁️ CF Config
-
-**CF Config** داخل صفحه MSP قرار دارد.
-
-این بخش برای کانفیگ‌های Cloudflare VLESS WS TLS طراحی شده است.
-
-عنوان نمایشی:
-
-```text
-CF Config
-Cloudflare VLESS WS TLS Config
-```
-
-### قابلیت‌های CF Config
-
-- فعال/غیرفعال کردن CF Config
-- وارد کردن کانفیگ VLESS
-- استفاده از IPهای سالم حاصل از اسکن MSP
-- تست latency برای IPها
-- دکمه **Latency All**
-- دکمه **Connect**
-- مرتب‌سازی بر اساس latency
-- جایگزینی فقط address کانفیگ VLESS با IP انتخاب‌شده
-
-> در CF Config فقط address کانفیگ VLESS با IP سالم جایگزین می‌شود. SNI، Host و Path از کانفیگ اصلی باقی می‌مانند.
-
----
-
-# 📊 Live Speed
-
-SIMORGH سرعت ترافیک را به صورت زنده نمایش می‌دهد:
-
-```text
-↓ Download
-↑ Upload
-```
-
-این بخش در موارد زیر استفاده می‌شود:
-
-- Simple XRAY
-- MSP VPN / Proxy
-- Fragment
-- NipoVPN
-- DNS (MasterDNS)
-
----
-
-# 🧪 بهبودهای پایداری Simple
-
-برای پایداری بهتر Simple، این موارد در برنامه اعمال شده‌اند:
-
-- محافظ کرش برای **Ping All**
-- محافظ کرش برای Ping پس‌زمینه
-- محافظ کرش برای Connect Scan
-- کاهش concurrency در 3x Xray Ping برای جلوگیری از فشار native process/OOM
-- Timeout برای هر تست 3x Xray Ping
-- لغو Ping پس‌زمینه قبلی قبل از شروع Connect Scan جدید
-- محافظ نوشتن latency-cache
-- محافظ ارسال worker channel
-- مدیریت امن‌تر state اتصال/قطع اتصال Simple
-- محافظ کرش Disconnect در ServerLess
-
----
-
-# 📘 روش استفاده
-
-## 🚀 روش استفاده از Simple
-
-1. برنامه را باز کنید.
-2. وارد تب **Simple** شوید.
-3. اگر اولین اجراست، روی **Update** بزنید.
-4. روی بخش **Config** بزنید تا لیست کانفیگ باز شود.
-5. روی **Ping All** بزنید تا همه کانفیگ‌ها تست شوند.
-6. روی دکمه بزرگ Connect بزنید.
-7. برنامه کانفیگ‌ها را با Xray Ping واقعی تست می‌کند.
-8. اولین کانفیگ قابل دسترس انتخاب می‌شود.
-9. بعد از اتصال، اسکن پس‌زمینه ادامه پیدا می‌کند.
-
-### استفاده از Clear Cache در Simple
-
-وقتی نتیجه Ping اشتباه به نظر می‌رسد یا کانفیگ Ping دارد ولی وصل نمی‌شود:
-
-1. روی **Clear Cache** بزنید.
-2. فقط حافظه سلامت و Ping پاک می‌شود.
-3. کانفیگ‌ها حذف نمی‌شوند.
-4. دوباره Ping All یا Connect را اجرا کنید.
-
----
-
-## 🇮🇷 روش استفاده از ServerLess در Simple
-
-1. وارد تب **Simple** شوید.
-2. **ServerLess** را روشن کنید.
-3. `IRAN IPS` نمایش داده می‌شود.
-4. روی Connect بزنید.
-5. برنامه کانفیگ داخلی ServerLess را اجرا می‌کند.
-
-> ServerLess معمولاً یک کانفیگ دارد و برای اتصال مستقیم ServerLess طراحی شده است.
-
----
-
-## 🧩 روش استفاده از Fragment
-
-1. وارد تب **Fragment** شوید.
-2. یک کانفیگ `vless://` یا `trojan://` وارد کنید.
-3. در صورت نیاز، IP یا دامنه را در فیلد **Address** وارد کنید.
-4. روی **Ping** بزنید تا JSON نهایی از داخل Xray تست شود.
-5. فقط اگر می‌خواهید مقدارهای Fragment را تغییر دهید، **Fragment Setting** را باز کنید.
-6. روی دکمه بزرگ Connect بزنید.
-7. برنامه کانفیگ را تبدیل می‌کند، تنظیمات Fragment/finalmask را اضافه می‌کند، JSON نهایی را اعتبارسنجی می‌کند و Xray را اجرا می‌کند.
-8. در هدر باید این وضعیت نمایش داده شود:
-
-```text
-Fragment Connected
-```
-
----
-
-## 🛰️ روش استفاده از MSP در شرایط اینترانت ملی یا قطعی اینترنت بین‌الملل
-
-از این روش زمانی استفاده کنید که اینترنت بین‌الملل مسدود یا شدیداً محدود شده اما اینترانت ملی یا شبکه داخلی هنوز در دسترس است.
-
-1. وارد تب **MSP** شوید.
-2. Settings را باز کنید.
-3. از بخش **ISP** یک ISP انتخاب کنید.
-4. از بخش **SNI** یک یا چند مقدار انتخاب کنید.
-5. در صورت نیاز، IP دستی در بخش **Manual** وارد کنید.
-6. سرعت اسکن را از بخش **Scan** انتخاب کنید.
-7. پروتکل پراکسی را از بخش **Proxy** انتخاب کنید:
-   - SOCKS5 برای `127.0.0.1:9990`
-   - HTTP برای `127.0.0.1:9991`
-8. اگر فقط پراکسی محلی می‌خواهید، **Proxy Mode** را انتخاب کنید.
-9. اگر تونل کامل گوشی را می‌خواهید، **VPN Mode** را انتخاب کنید.
-10. روی دکمه بزرگ Connect بزنید.
-11. برنامه شروع به اسکن می‌کند.
-12. اولین IP سالم به مسیر اضافه می‌شود.
-13. اسکن در پس‌زمینه ادامه پیدا می‌کند.
-14. برای تغییر مسیر از **Next IP** استفاده کنید.
-
----
-
-## 🔌 روش استفاده از Proxy Mode با v2rayNG
-
-1. در SIMORGH وارد **MSP** شوید.
-2. حالت **Proxy** را انتخاب کنید.
-3. در Settings > Proxy یکی از موارد زیر را انتخاب کنید:
-   - SOCKS5
-   - HTTP
-4. روی Connect بزنید.
-5. در v2rayNG یک پراکسی محلی بسازید:
-
-```text
-SOCKS5: 127.0.0.1:9990
-HTTP:   127.0.0.1:9991
-```
-
-6. اگر v2rayNG با این پراکسی کار کرد، مسیر RKh-MSP و IP pool درست کار می‌کنند.
-
----
-
-## 🟣 روش استفاده از NipoVPN
-
-1. وارد تب **NipoVPN** شوید.
-2. لینک پروفایل خود را در فیلد وارد کنید:
-
-```text
-nipovpn://
-```
-
-3. روی **Add Profile** بزنید.
-4. روی **Show Profiles** بزنید.
-5. پروفایل مورد نظر را انتخاب کنید.
-6. برای ویرایش روی آیکن مداد `✎` بزنید.
-7. برای خروجی/کپی پروفایل روی آیکن کپی `⧉` بزنید.
-8. برای تست سرور روی **Test** بزنید.
-9. اگر فیلدها را تغییر دادید، روی **Save Profile** بزنید.
-10. روی Connect بزنید.
-11. وضعیت باید به این شکل شود:
-
-```text
-NipoVPN connected
-```
-
----
-
-## 🧠 روش استفاده از DNS (MasterDNS)
-
-1. وارد تب **DNS** شوید.
-2. یک پروفایل MasterDNS انتخاب یا ایجاد کنید.
-3. در صورت نیاز لیست Resolver وارد یا انتخاب کنید.
-4. بعد از تغییر مقدارها، پروفایل را ذخیره کنید.
-5. روی Connect بزنید.
-6. با **Refresh Logs** وضعیت runtime را بررسی کنید.
-7. برای پاک کردن نمای لاگ از **Clear Logs** استفاده کنید.
-8. بعد از پایان تست DNS/MasterDNS، Disconnect کنید.
-
----
-
-## ☁️ روش استفاده از CF Config
-
-1. ابتدا MSP scanning را اجرا کنید تا IPهای سالم در دسترس باشند.
-2. بخش **CF Config** را باز کنید.
-3. CF Config را فعال کنید.
-4. کانفیگ VLESS WS TLS خود را وارد کنید.
-5. روی **Latency All** بزنید.
-6. IP با latency بهتر را انتخاب کنید.
-7. روی **Connect** بزنید.
-
-> فقط address کانفیگ VLESS با IP سالم جایگزین می‌شود. SNI، Host و Path تغییر نمی‌کنند.
-
----
-
-# 🛠️ عیب‌یابی
-
-## Simple وصل نمی‌شود
-
-- روی Update بزنید
-- روی Ping All بزنید
-- روی Clear Cache بزنید
-- دوباره Connect را امتحان کنید
-- ServerLess را روشن/خاموش تست کنید
-
-## ServerLess وصل نمی‌شود
-
-- ServerLess را خاموش و روشن کنید
-- Clear Cache بزنید
-- دوباره Connect را اجرا کنید
-- توجه کنید که ServerLess معمولاً یک کانفیگ دارد
-
-## Fragment وصل نمی‌شود
-
-- مطمئن شوید کانفیگ با `vless://` یا `trojan://` شروع می‌شود
-- اگر Address را override کرده‌اید، مقدار آن را بررسی کنید
-- ابتدا Ping بگیرید تا JSON نهایی تست شود
-- اگر مقدارهای Fragment را تغییر داده‌اید، آن‌ها را Reset کنید
-- IP یا دامنه دیگری در Address تست کنید
-- Disconnect و دوباره Connect کنید
-
-## MSP در شرایط اینترانت ملی کار نمی‌کند
-
-- ISP را تغییر دهید
-- SNI را تغییر دهید
-- IP دستی تست کنید
-- سرعت اسکن را تغییر دهید
-- Proxy Mode را جداگانه با v2rayNG تست کنید
-- Routing Strategy را تغییر دهید
-- IPهای ذخیره‌شده را پاک کنید و دوباره اسکن کنید
-
-## NipoVPN وصل نمی‌شود
-
-- مطمئن شوید لینک با `nipovpn://` شروع می‌شود
-- روی Add Profile بزنید
-- پروفایل را انتخاب کنید
-- Server IP و Server Port را بررسی کنید
-- Test بزنید
-- Save Profile بزنید
-- دوباره Connect کنید
-
-## DNS (MasterDNS) وصل نمی‌شود
-
-- پروفایل MasterDNS انتخاب‌شده را بررسی کنید
-- پروفایل Resolver را بررسی کنید
-- لاگ‌ها را Refresh کنید و آخرین خطا را ببینید
-- Resolver دیگری تست کنید
-- لاگ‌ها را Clear کنید و دوباره Connect بزنید
-- اگر runtime گیر کرده، Disconnect و دوباره Start کنید
-
-## CF Config کار نمی‌کند
-
-- ابتدا MSP scanning را اجرا کنید تا IPهای سالم در دسترس باشند
-- مطمئن شوید کانفیگ با `vless://` شروع می‌شود
-- روی Latency All بزنید
-- IP سالم‌تری انتخاب کنید
-- SNI / Host / Path کانفیگ اصلی را بررسی کنید
-
----
-
-# 🧱 ساختار فنی
-
-## داده‌های داخلی مهم
-
-SIMORGH داده‌های مورد نیاز اسکن IP، SNI، ServerLess و NipoVPN را داخل برنامه مدیریت می‌کند، بنابراین مسیر فایل‌های سورس در این README نمایش داده نشده است.
-
-## جریان‌های ترافیک
-
-### Simple Normal
-
-```text
-Android TUN
-   ↓
-tun2socks
-   ↓
-Xray SOCKS
-   ↓
-Selected XRAY Config
-```
-
-### Simple ServerLess
-
-```text
-Android TUN
-   ↓
-tun2socks
-   ↓
-Xray mixed inbound
-   ↓
-ServerLess routing
-```
-
-### Fragment
-
-```text
-VLESS / Trojan link
-   ↓
-Generated Xray JSON
-   ↓
-Address override
-   ↓
-Fragment/finalmask settings
-   ↓
-Xray
-   ↓
-Android TUN / tun2socks
-```
-
-### MSP VPN Mode
-
-```text
-Android TUN
-   ↓
-tun2socks
-   ↓
-Xray
-   ↓
-RKh-MSP Local Proxy
-   ↓
-Clean IP Pool
-```
-
-### MSP Proxy Mode
-
-```text
-Local App / v2rayNG
-   ↓
-127.0.0.1:9990 SOCKS5
-or
-127.0.0.1:9991 HTTP
-   ↓
-RKh-MSP Clean IP Pool
-```
-
-### DNS (MasterDNS)
-
-```text
-MasterDNS profile
-   ↓
-Resolver profile
-   ↓
-MasterDNS runtime
-   ↓
-Local SOCKS / DNS bridge
-   ↓
-Xray bridge when needed
-```
-
-### NipoVPN
-
-```text
-Android TUN
-   ↓
-tun2socks
-   ↓
-Xray 127.0.0.1:10808
-   ↓
-NipoVPN SOCKS5 127.0.0.1:9992
-   ↓
-NipoVPN Agent
-```
-
----
-
-# 📦 نصب
-
-1. APK را نصب کنید.
-2. مجوز VPN را بدهید.
-3. از **MSP** برای شرایط اینترانت ملی و اختلال اینترنت بین‌الملل استفاده کنید.
-4. از **Simple** برای اتصال سریع XRAY استفاده کنید.
-5. از **Fragment** برای Cloudflare Dirty IP Recovery با کانفیگ‌های VLESS/Trojan استفاده کنید.
-6. از **NipoVPN** برای پروفایل‌های `nipovpn://` استفاده کنید.
-7. از **DNS (MasterDNS)** برای تست DNS و پروفایل‌های Resolver استفاده کنید.
-
----
-
-# 🔐 مجوزهای مورد نیاز
-
-- دسترسی اینترنت
-- مجوز VPN
-- دسترسی وضعیت شبکه
-- Foreground Service برای اتصال پایدار
-
----
-
-# 👨‍💻 ساخته شده توسط
-
-```text
-Made By RKh!
-Telegram: @pingplas_channel
-```
-
----
-
-# ⚠️ سلب مسئولیت
-
-این پروژه فقط برای استفاده آموزشی، پژوهشی و قانونی ارائه شده است. مسئولیت نحوه استفاده از برنامه بر عهده کاربر است. لطفاً طبق قوانین منطقه خود از این ابزار استفاده کنید.
-
----
-
-# ⭐ حمایت
-
-اگر SIMORGH برای شما مفید بود، لطفاً در GitHub به پروژه ستاره بدهید.
-
-```text
-SIMORGH VPN
-Fast. Smart. MSP. Fragment, DNS, and NipoVPN Ready.
-```
+NipoVPN SOCKS5 Agent</code></pre>
+</div>
+<p dir="rtl">پورت داخلی <span dir="ltr">NipoVPN</span>:</p>
+<div dir="ltr" align="left">
+<pre class="text"><code>127.0.0.1:9992</code></pre>
+</div>
+<p dir="rtl">نمایش در <span dir="ltr">UI</span>:</p>
+<div dir="ltr" align="left">
+<pre class="text"><code>SOCKS5 9992 → XRAY</code></pre>
+</div>
+<h3 dir="rtl">قابلیت‌های <span dir="ltr">NipoVPN</span></h3>
+<ul dir="rtl">
+<li dir="rtl">تب اختصاصی <strong><span dir="ltr">NipoVPN</span></strong></li>
+<li dir="rtl">اتصال <span dir="ltr">NipoVPN Agent</span></li>
+<li dir="rtl">وارد کردن لینک <code dir="ltr">nipovpn://</code></li>
+<li dir="rtl">دکمه <strong><span dir="ltr">Add Profile</span></strong></li>
+<li dir="rtl">لیست پروفایل‌ها</li>
+<li dir="rtl">انتخاب پروفایل</li>
+<li dir="rtl">ویرایش پروفایل با آیکن مداد</li>
+<li dir="rtl">خروجی/کپی پروفایل با آیکن کپی</li>
+<li dir="rtl">حذف پروفایل</li>
+<li dir="rtl">ذخیره پروفایل</li>
+<li dir="rtl">تست سرور <span dir="ltr">NipoVPN</span></li>
+<li dir="rtl"><span dir="ltr">Reset</span> کانفیگ</li>
+<li dir="rtl">نمایش <span dir="ltr">Ping</span></li>
+<li dir="rtl">نمایش <span dir="ltr">Nipo Server</span></li>
+<li dir="rtl">نمایش <span dir="ltr">SOCKS5</span> محلی</li>
+<li dir="rtl">وضعیت <code dir="ltr">NipoVPN connected</code></li>
+<li dir="rtl"><span dir="ltr">Google DNS</span></li>
+<li dir="rtl">خروج خود برنامه از <span dir="ltr">loop</span> تونل <span dir="ltr">VPN</span></li>
+</ul>
+<h3 dir="rtl">فیلدهای قابل ویرایش <span dir="ltr">NipoVPN</span></h3>
+<p dir="rtl">بعد از وارد کردن پروفایل، این فیلدها قابل ویرایش هستند:</p>
+<ul dir="rtl">
+<li dir="rtl"><span dir="ltr">Name</span></li>
+<li dir="rtl"><span dir="ltr">Token</span></li>
+<li dir="rtl"><span dir="ltr">Protocol</span></li>
+<li dir="rtl"><span dir="ltr">Fake URLs</span></li>
+<li dir="rtl"><span dir="ltr">Methods</span></li>
+<li dir="rtl"><span dir="ltr">Endpoints</span></li>
+<li dir="rtl"><span dir="ltr">Timeout</span></li>
+<li dir="rtl"><span dir="ltr">Pull Timeout</span></li>
+<li dir="rtl"><span dir="ltr">Tunnel Enable</span></li>
+<li dir="rtl"><span dir="ltr">Connection Reuse</span></li>
+<li dir="rtl"><span dir="ltr">TLS Enable</span></li>
+<li dir="rtl"><span dir="ltr">TLS Verify Peer</span></li>
+<li dir="rtl"><span dir="ltr">TLS Cert File</span></li>
+<li dir="rtl"><span dir="ltr">TLS Key File</span></li>
+<li dir="rtl"><span dir="ltr">TLS CA File</span></li>
+<li dir="rtl"><span dir="ltr">Log Level</span></li>
+<li dir="rtl"><span dir="ltr">Server IP</span></li>
+<li dir="rtl"><span dir="ltr">Server Port</span></li>
+<li dir="rtl"><span dir="ltr">HTTP Version</span></li>
+<li dir="rtl"><span dir="ltr">User Agent</span></li>
+</ul>
+</details>
+<details dir="rtl">
+<summary dir="rtl"><strong><span dir="ltr">MasterDNS</span></strong></summary>
+<p dir="rtl">صفحه <strong><span dir="ltr">MasterDNS</span></strong> برای مدیریت <span dir="ltr">DNS</span>، پروفایل‌های <span dir="ltr">MasterDNS</span> و <span dir="ltr">Resolver</span> طراحی شده است.</p>
+<h3 dir="rtl">قابلیت‌های <span dir="ltr">MasterDNS</span></h3>
+<ul dir="rtl">
+<li dir="rtl">تب اختصاصی <strong><span dir="ltr">DNS</span></strong></li>
+<li dir="rtl">مدیریت پروفایل <span dir="ltr">MasterDNS</span></li>
+<li dir="rtl">مدیریت پروفایل <span dir="ltr">Resolver</span></li>
+<li dir="rtl">وارد کردن لیست <span dir="ltr">Resolver</span></li>
+<li dir="rtl">ذخیره پروفایل <span dir="ltr">Resolver</span></li>
+<li dir="rtl">افزودن پروفایل <span dir="ltr">Resolver</span></li>
+<li dir="rtl">انتخاب پروفایل <span dir="ltr">Resolver</span></li>
+<li dir="rtl">حذف پروفایل <span dir="ltr">Resolver</span></li>
+<li dir="rtl"><span dir="ltr">Refresh Logs</span></li>
+<li dir="rtl"><span dir="ltr">Clear Logs</span></li>
+<li dir="rtl">پشتیبانی از <span dir="ltr">SOCKS Bridge</span></li>
+<li dir="rtl">نمایش وضعیت <span dir="ltr">DNS</span></li>
+<li dir="rtl">نمایش وضعیت اتصال در هدر</li>
+<li dir="rtl">مدیریت امن‌تر <span dir="ltr">lifecycle</span> سرویس هنگام <span dir="ltr">Stop/Destroy</span></li>
+</ul>
+<h3 dir="rtl">حالت‌های <span dir="ltr">MasterDNS</span></h3>
+<p dir="rtl"><span dir="ltr">MasterDNS</span> به عنوان یک حالت کمکی برای تست و مدیریت <span dir="ltr">DNS</span> استفاده می‌شود.</p>
+<p dir="rtl">کاربردهای معمول:</p>
+<ul dir="rtl">
+<li dir="rtl">تست رفتار <span dir="ltr">Resolver</span></li>
+<li dir="rtl">مدیریت پروفایل‌های <span dir="ltr">Resolver</span></li>
+<li dir="rtl">بررسی لاگ‌های <span dir="ltr">DNS</span></li>
+<li dir="rtl">استفاده از <span dir="ltr">DNS Bridge</span> با مسیر <span dir="ltr">SOCKS</span> محلی</li>
+<li dir="rtl">عیب‌یابی مشکلات مرتبط با <span dir="ltr">DNS</span></li>
+</ul>
+</details>
+<h2 dir="rtl">عیب‌یابی</h2>
+<ul dir="rtl">
+<li dir="rtl"><strong>هیچ کانفیگی پینگ نمی‌دهد</strong> — اشتراک را به‌روز کنید، حافظهٔ موقت پینگ را پاک کنید و دوباره <strong><span dir="ltr">Ping All</span></strong> را بزنید.</li>
+<li dir="rtl"><strong>اتصال <span dir="ltr">DNS</span> برقرار نمی‌شود</strong> — پس از تلاش برای اتصال، <strong><span dir="ltr">Log</span></strong> را باز کنید. دامنه، نشانی <span dir="ltr">DNS</span> و کلید سرور را با تنظیمات سرور تطبیق دهید.</li>
+<li dir="rtl"><strong>گزارش مشکل</strong> — نسخهٔ برنامه، نسخهٔ اندروید، نام موتور و متن خطا را بنویسید. پیش از انتشار لاگ، رمزها، کلیدهای خصوصی و لینک‌های اشتراک را حذف کنید.</li>
+</ul>
+<h2 dir="rtl">مجوزها</h2>
+<p dir="rtl">سیمورغ برای آزمودن مسیرها به اینترنت و وضعیت شبکه، برای هدایت ترافیک به مجوز <span dir="ltr">VPN</span> اندروید و برای حفظ اتصال به سرویس پیش‌زمینه نیاز دارد.</p>
+<h2 dir="rtl">توسعه و حمایت</h2>
+<p dir="rtl">توسعه‌دهنده <strong><span dir="ltr">RKh</span></strong> · <a href="https://t.me/pingplas_channel">کانال تلگرام</a> · <a href="https://nowpayments.io/donation/pingplas">حمایت مالی از طریق <span dir="ltr">NOWPayments</span></a></p>
+<p dir="rtl">نشانی کیف پول ترون</p>
+<div dir="ltr">
+<p><code>TUnX9wBWzhD2AK9GqB9FJekKaxCvYJNh18</code></p>
+</div>
+<p dir="rtl">هنگام استفاده از سیمورغ، قوانین محل زندگی خود را رعایت کنید.</p>
+</div>
