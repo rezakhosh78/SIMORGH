@@ -46,7 +46,7 @@
 <li dir="rtl">با دکمهٔ خورشید و ماه در بالای صفحه بین حالت روشن و تاریک جابه‌جا شوید. برنامه انتخابتان را برای اجرای بعدی ذخیره می‌کند.</li>
 <li dir="rtl">لینک کانال تلگرام در پایین صفحهٔ اصلی، زیر شمارهٔ نسخه قرار گرفته است.</li>
 </ul>
-<h2 dir="rtl">🛡️ از <span dir="ltr">Fragment</span> به <span dir="ltr">SNI Spoofing</span></h2>
+<h2 dir="rtl">🛡️ <span dir="ltr">SNI Spoofing</span></h2>
 <p dir="rtl">نام، آدرس و کانفیگ پروفایل‌های قبلی حفظ می‌شوند. تنظیمات قدیمی <span dir="ltr">Fragment</span> کنار گذاشته می‌شوند و برای هر پروفایل می‌توانید دامنهٔ <span dir="ltr">SNI</span>، مقدار <span dir="ltr">TTL</span> و متن کامل <code dir="ltr">dialMode</code> را جداگانه تغییر دهید.</p>
 <ul dir="rtl">
 <li dir="rtl">بخش <strong><span dir="ltr">Profiles</span></strong> برای افزودن، انتخاب، ویرایش، حذف و تست پینگ پروفایل‌هاست. برای تغییر نام هم از همان فیلد <strong><span dir="ltr">Profile Name</span></strong> استفاده کنید.</li>
